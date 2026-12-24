@@ -98,6 +98,16 @@ h3{font-size:16px; margin-bottom:8px}
 .lb-row{display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:14px; margin-bottom:6px; background:var(--inner)}
 .lb-row.me{background:#33200f; border:1px solid rgba(255,140,20,.5)}
 .lb-place{width:30px; text-align:center; font-weight:800; font-size:17px}
+.lbtabs{display:flex;gap:8px;margin-bottom:12px}
+.lbtabs button{flex:1;padding:10px 4px;border-radius:14px;border:1.5px solid var(--glow-border);background:var(--inner);color:var(--hint);font-size:13px;font-weight:700;font-family:inherit}
+.lbtabs button.on{background:linear-gradient(135deg,var(--fire1),var(--fire2));color:#fff;border-color:transparent}
+.tour-hi{position:fixed;z-index:9998;border:2px solid var(--fire2);border-radius:16px;box-shadow:0 0 0 9999px rgba(10,5,22,.62),0 0 22px rgba(255,140,20,.75);pointer-events:none;transition:top .45s cubic-bezier(.4,0,.2,1),left .45s cubic-bezier(.4,0,.2,1),width .45s cubic-bezier(.4,0,.2,1),height .45s cubic-bezier(.4,0,.2,1)}
+.tour-card{position:fixed;left:12px;right:12px;bottom:92px;z-index:9999}
+.tour-card .tour-body{position:relative;background:var(--card);border:1.5px solid var(--glow-border);border-radius:22px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.55);animation:tourIn .35s ease}
+.tour-card h3{margin:2px 0 6px;font-size:19px}
+.tour-card p{color:var(--hint);font-size:14px;line-height:1.45;margin:0 0 6px}
+.tour-step{color:var(--amber);font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+@keyframes tourIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .stat-grid{display:flex; flex-wrap:wrap; gap:8px}
 .stat{flex:1 1 30%; background:var(--inner); border-radius:14px; padding:10px; text-align:center}
 .stat .v{font-size:22px; font-weight:800; color:var(--amber)}
@@ -307,7 +317,7 @@ var NAV = [
   { r:'home', svg:'home', t:'Главная' },
   { r:'rating', svg:'stats', t:'Рейтинг' },
   { r:'habits', svg:'flame', t:'', center:true },
-  { r:'challenges', svg:'swords', t:'Дела' },
+  { r:'challenges', svg:'swords', t:'Челленджи' },
   { r:'profile', svg:'person', t:'Профиль' }
 ];
 function drawNav(){
@@ -315,9 +325,9 @@ function drawNav(){
   for (var i = 0; i < NAV.length; i++) {
     var n = NAV[i];
     if (n.center) {
-      h += '<div class="nav-center"><div class="nav-flame" onclick="doCheckin()">' + SVG[n.svg] + '</div></div>';
+      h += '<div class="nav-center"><div class="nav-flame" data-tour="nav-checkin" onclick="doCheckin()">' + SVG[n.svg] + '</div></div>';
     } else {
-      h += '<div class="nav-it' + (S.route === n.r ? ' act' : '') + '" onclick="go(' + q(n.r) + ')"><span class="ico">' + SVG[n.svg] + '</span>' + n.t + '</div>';
+      h += '<div class="nav-it' + (S.route === n.r ? ' act' : '') + '" data-tour="nav-' + n.r + '" onclick="go(' + q(n.r) + ')"><span class="ico">' + SVG[n.svg] + '</span>' + n.t + '</div>';
     }
   }
   var el = document.getElementById('nav');
@@ -342,12 +352,12 @@ function renderHome(){
     if (d.best) h += '<span class="chip fire">🏆 лучший ' + d.best + '</span>';
     if (d.place) h += '<span class="chip fire">#' + d.place + ' в лиге</span>';
     h += '</div>';
-    if (d.ci && !d.ci.doneToday) h += '<div class="gcard tap" style="text-align:center" onclick="doCheckin()"><b>🔥 Ежедневный чек-ин</b><div class="sub">Нажми на огонь внизу или сюда — серия подряд дней</div></div>';
+    if (d.ci && !d.ci.doneToday) h += '<div class="gcard tap" data-tour="checkin" style="text-align:center" onclick="doCheckin()"><b>🔥 Ежедневный чек-ин</b><div class="sub">Нажми на огонь внизу или сюда — серия подряд дней</div></div>';
     else if (d.ci && d.ci.doneToday) h += '<div class="gcard" style="text-align:center">✅ Чек-ин сегодня · серия: <b>' + d.ci.streak + ' дн.</b> 🔥</div>';
     if (d.confirmList) for (var ci2 = 0; ci2 < d.confirmList.length; ci2++) { var cf = d.confirmList[ci2]; h += '<div class="gcard tap" style="border-color:var(--fire2)" onclick="go(' + q('ch') + ',' + q(cf.id) + ')"><b>📸 «' + esc(cf.title) + '» — отчёт ждёт проверки</b><div class="sub">' + esc(cf.from) + ' прислал отчёт · нажми, чтобы засчитать</div></div>'; }
     if (d.offersList && d.offersList.length) { for (var oi = 0; oi < d.offersList.length; oi++) { var of = d.offersList[oi]; h += '<div class="gcard tap" style="border-color:var(--fire2)" onclick="go(' + q('ch') + ',' + q(of.id) + ')"><b>📩 Вызов от ' + esc(of.from) + '</b><div class="sub">«' + esc(of.title) + '» · нажми, чтобы принять</div></div>'; } }
     else if (d.offers) h += '<div class="gcard" style="border-color:var(--fire2)" onclick="go(' + q('challenges') + ')"><b>📩 Тебя вызывают на слабо! · ' + d.offers + '</b></div>';
-    h += '<div class="gcard"><div class="gcard-h"><div class="t">Привычки</div><div class="plusbtn" onclick="go(' + q('habits') + ')">+</div></div>';
+    h += '<div class="gcard" data-tour="habits-card"><div class="gcard-h"><div class="t">Привычки</div><div class="plusbtn" onclick="go(' + q('habits') + ')">+</div></div>';
     if (!d.habits.length) {
       h += '<div class="sub">Добавь привычку — и отмечай каждый день 🔥</div>';
     } else {
@@ -417,17 +427,20 @@ function renderChallenges(){
       else groups.done.push(c);
     }
     var h = '<h2>⚔️ Челленджи</h2>';
-    h += '<button class="btn" onclick="go(' + q('newch') + ')">➕ Создать вызов</button>';
+    h += '<button class="btn" data-tour="create-ch" style="margin-bottom:14px" onclick="go(' + q('newch') + ')">➕ Создать вызов</button>';
     if (!d.items.length) h += '<div class="empty">Пока нет челленджей.<br><button class="btn" style="margin-top:10px" onclick="go(' + q('newch') + ')">➕ Создать вызов другу</button></div>';
     var k;
+    if (groups.offerMe.length) h += '<div class="section-title">📩 Тебя вызывают</div>';
     for (k = 0; k < groups.offerMe.length; k++) {
       var o = groups.offerMe[k];
       h += '<div class="gcard"><div class="name">📩 ' + esc(o.title) + '</div><div class="sub">' + esc(o.otherName) + ' вызывает тебя на слабо!</div><div class="kbd">';
       h += '<button class="btn small green" onclick="chAct(' + q(o.id) + ',' + q('accept') + ')">✅ Принять</button>';
       h += '<button class="btn small red" onclick="chAct(' + q(o.id) + ',' + q('decline') + ')">❌ Отказаться</button></div></div>';
     }
-    for (k = 0; k < groups.active.length; k++) h += chItem(groups.active[k]);
-    for (k = 0; k < groups.offerOut.length; k++) h += chItem(groups.offerOut[k]);
+    if (groups.active.length) h += '<div class="section-title">🔥 Активные</div>';
+    for (k = 0; k < groups.active.length; k++) h += chItem(groups.active[k], k === 0);
+    if (groups.offerOut.length) h += '<div class="section-title">⏳ Ждут ответа</div>';
+    for (k = 0; k < groups.offerOut.length; k++) h += chItem(groups.offerOut[k], k === 0 && !groups.active.length);
     if (groups.done.length) {
       h += '<div class="section-title">Завершённые</div>';
       for (k = 0; k < groups.done.length; k++) h += chItem(groups.done[k]);
@@ -435,8 +448,8 @@ function renderChallenges(){
     view(h);
   }).catch(fail);
 }
-function chItem(c){
-  var h = '<div class="list-item tap" onclick="go(' + q('ch') + ',' + q(c.id) + ')"><img class="ava" src="' + (c.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow">';
+function chItem(c, first){
+  var h = '<div class="list-item tap"' + (first ? ' data-tour="ch-first"' : '') + ' onclick="go(' + q('ch') + ',' + q(c.id) + ')"><img class="ava" src="' + (c.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow">';
   h += '<div class="name">' + esc(c.title) + '</div><div class="sub">с ' + esc(c.otherName) + ' · ';
   if (c.status === 'active') h += 'стрик ' + c.cur + ' дн. 🔥';
   else if (c.status === 'offer') h += 'ждёт ответа';
@@ -560,6 +573,8 @@ function renderRating(){
   loading();
   api('maRating').then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
+    S.lb = d;
+    if (!S.lbTab) S.lbTab = 'ci';
     var h = '<h2>🏆 Рейтинги</h2>';
     if (!d.inLb) {
       h += '<div class="gcard"><h3>Участвовать в рейтингах?</h3><div class="sub">Другие увидят только твой ник — не имя и не ссылку. По умолчанию ник нейтральный.</div>';
@@ -569,16 +584,36 @@ function renderRating(){
       h += '<button class="btn small ghost" onclick="lbSet(false)">🚫 Выйти</button></div>';
       h += '<input class="input" id="nickInp" maxlength="20" placeholder="Новый ник (2–20 символов, без ссылок и рекламы)"><button class="btn sec" onclick="saveNick()">✏️ Сменить ник</button></div>';
     }
-    h += '<div class="section-title">🔥 Лига стриков — серии сейчас</div>';
-    if (!d.liga.length) h += '<div class="empty">Пока никого — стань первым!</div>';
-    for (var i = 0; i < d.liga.length; i++) h += lbRow(i, d.liga[i], '🔥');
-    if (d.myLiga) h += '<div class="sub" style="text-align:center; margin-top:6px">Твоё место: <b>#' + d.myLiga + '</b></div>';
-    h += '<div class="section-title">👑 Легенды — лучшие серии</div>';
-    if (!d.legends.length) h += '<div class="empty">Пока никого — стань первым!</div>';
-    for (var j = 0; j < d.legends.length; j++) h += lbRow(j, d.legends[j], 'дн.');
-    if (d.myLeg) h += '<div class="sub" style="text-align:center; margin-top:6px">Твоё место: <b>#' + d.myLeg + '</b></div>';
+    h += '<div class="lbtabs" data-tour="lbtabs" id="lbTabs">' + lbTabsHtml() + '</div>';
+    h += '<div id="lbList">' + lbListHtml(d) + '</div>';
     view(h);
   }).catch(fail);
+}
+function lbTabsHtml(){
+  var tabs = [['ci', 'Чек-ин'], ['liga', 'Серии сейчас'], ['legends', 'Лучшие за всё время']];
+  var h = '';
+  for (var i = 0; i < tabs.length; i++) h += '<button class="' + (S.lbTab === tabs[i][0] ? 'on' : '') + '" onclick="lbTab(' + q(tabs[i][0]) + ')">' + tabs[i][1] + '</button>';
+  return h;
+}
+function lbTab(t){
+  S.lbTab = t;
+  hap();
+  var tabsEl = document.getElementById('lbTabs');
+  if (tabsEl) tabsEl.innerHTML = deEmoji(lbTabsHtml());
+  var listEl = document.getElementById('lbList');
+  if (listEl && S.lb) listEl.innerHTML = deEmoji(lbListHtml(S.lb));
+}
+function lbListHtml(d){
+  var tab = S.lbTab || 'ci';
+  var arr, unit, title, place;
+  if (tab === 'ci') { arr = d.ci || d.liga || []; unit = 'дн.'; title = '🔥 Чек-ин — серия сейчас'; place = d.myCi; }
+  else if (tab === 'liga') { arr = d.liga || []; unit = '🔥'; title = '⚔️ Лига стриков — серии челленджей сейчас'; place = d.myLiga; }
+  else { arr = d.legends || []; unit = 'дн.'; title = '👑 Легенды — лучшие серии за всё время'; place = d.myLeg; }
+  var h = '<div class="section-title">' + title + '</div>';
+  if (!arr.length) h += '<div class="empty">Пока никого — стань первым!</div>';
+  for (var i = 0; i < arr.length; i++) h += lbRow(i, arr[i], unit);
+  if (place) h += '<div class="sub" style="text-align:center; margin-top:6px">Твоё место: <b>#' + place + '</b></div>';
+  return h;
 }
 function lbRow(i, r, unit){
   var place = (i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : (i + 1))));
@@ -618,7 +653,7 @@ function renderProfile(){
     h += '<div class="stat"><div class="v">' + d.fails + '</div><div class="l">пропусков ❌</div></div>';
     h += '<div class="stat"><div class="v">' + (d.ci ? d.ci.streak : 0) + '</div><div class="l">чек-ин 🔥</div></div>';
     h += '</div></div>';
-    h += '<div class="section-title">👥 Друзья</div>';
+    h += '<div class="section-title" data-tour="friends">👥 Друзья</div>';
     if (!fr.items.length) h += '<div class="empty">Пока нет друзей — пригласи первого!</div>';
     for (var i = 0; i < fr.items.length; i++) {
       var f = fr.items[i];
@@ -702,7 +737,7 @@ function renderAdmin(){
     h += '<div class="stat-grid">';
     h += '<div class="stat"><div class="v">' + st.users + '</div><div class="l">игроков</div></div>';
     h += '<div class="stat"><div class="v">' + st.dau + '</div><div class="l">активны сегодня</div></div>';
-    h += '<div class="stat"><div class="v">' + st.chActive + '</div><div class="l">активных дел</div></div>';
+    h += '<div class="stat"><div class="v">' + st.chActive + '</div><div class="l">активных вызовов</div></div>';
     h += '<div class="stat"><div class="v">' + st.banned + '</div><div class="l">забанено</div></div>';
     h += '<div class="stat"><div class="v">' + st.repNew + '</div><div class="l">жалоб новых</div></div>';
     h += '<div class="stat"><div class="v">' + st.supNew + '</div><div class="l">непрочитанных</div></div>';
@@ -950,7 +985,7 @@ function renderHelp(){
   api('maHelp').then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     view('<h2>❓ Как играть</h2><div class="card" style="white-space:pre-line;line-height:1.55">' + esc(d.text) + '</div>' +
-      '<button class="btn" style="margin-top:12px" onclick="showIntro()">' + ic('sparkles') + ' Показать гайд по игре заново</button>');
+      '<button class="btn" style="margin-top:12px" onclick="startTour()">' + ic('sparkles') + ' Показать гайд по игре заново</button>');
   }).catch(fail);
 }
 
@@ -1097,52 +1132,101 @@ function render(){
   else renderHome();
 }
 
-/* ---------- онбординг: гайд при первом открытии ---------- */
-var INTRO_I = 0;
-function icBig(name) { return '<span class="ic ic-big">' + icSvg(name) + '</span>'; }
-function introSlidesHtml() {
-  return [
-    { icon: '<img src="' + MASCOT + '" class="intro-mascot" alt="">', title: 'Добро пожаловать в «Огонёк»', text: 'Огонёк — игра на слабо: ты и друг спорите на привычки и каждый день доказываете фото- и видеоотчётами, что не сдаётесь.' },
-    { icon: icBig('flame'), title: 'Ежедневный чек-ин', text: 'Каждый день заходи в приложение и жми на огонь внизу экрана. Серия подряд дней даёт стрик — пропустил день, серия сгорела.' },
-    { icon: icBig('target'), title: 'Челленджи с друзьями', text: 'Создай вызов по шаблону или придумай свой и отправь другу. В отчётный день присылай фото или видео: напарник подтверждает отчёт или отклоняет с комментарием — до дедлайна можно отправить исправленное.' },
-    { icon: icBig('check'), title: 'Привычки и рейтинг', text: 'Привычки — простые ежедневные отметки сам с собой. В рейтинге лига считается по текущему стрику (челленджи и чек-ины), а легенды — по лучшей серии. Участие — по согласию в профиле.' },
-    { icon: icBig('users'), title: 'Друзья, поддержка и помощь', text: 'Приглашай друзей по ссылке из профиля и следи за их стриками. Вопросы и жалобы — в разделе поддержки в профиле, правила всегда доступны в помощи. Кнопка внизу экрана — твой главный огонь.' }
-  ];
+/* ---------- онбординг: интерактивный тур по живому интерфейсу ---------- */
+var TOUR = null;
+var TOUR_STEPS = [
+  { route:'home', sel:'[data-tour="checkin"]', mode:'next', title:'Ежедневный чек-ин', text:'Каждый день нажимай на огонь внизу экрана или на эту карточку. Серия подряд дней — твой чек-ин стрик: пропустил день, серия начинается заново.' },
+  { route:'home', sel:'[data-tour="habits-card"]', mode:'next', title:'Привычки', text:'Твои личные ежедневные дела без споров: добавил привычку — и отмечай галочкой каждый день. Кнопка «плюс» ведёт на экран привычек.' },
+  { route:'', sel:'[data-tour="nav-challenges"]', mode:'tap', title:'Челленджи', text:'Это вкладка челленджей — дуэлей с друзьями на слабо. Нажми на неё, чтобы перейти.' },
+  { route:'challenges', sel:'[data-tour="create-ch"]', mode:'next', title:'Создать вызов', text:'Здесь создаётся вызов: выбери друга, готовый шаблон или придумай свой и срок — друг получит уведомление в боте.' },
+  { route:'challenges', sel:'[data-tour="ch-first"]', mode:'next', title:'Твои челленджи', text:'Активные челленджи живут здесь, под заголовком «Активные». Нажми на карточку, чтобы отправить отчёт с фото или видео и увидеть отчёты напарника.' },
+  { route:'', sel:'[data-tour="nav-rating"]', mode:'tap', title:'Рейтинг', text:'Отдельный рейтинг чек-инов, лига текущих серий и лучшие за всё время. Нажми на эту вкладку.' },
+  { route:'rating', sel:'[data-tour="lbtabs"]', mode:'next', title:'Три рейтинга', text:'Вкладки разделяют рейтинги: «Чек-ин» — серия ежедневных чек-инов, «Серии сейчас» — текущие стрики челленджей, «Лучшие за всё время» — рекорды. Участие включается кнопкой выше.' },
+  { route:'', sel:'[data-tour="nav-profile"]', mode:'tap', title:'Профиль и друзья', text:'В профиле — друзья, приглашения по ссылке, поддержка и помощь. Нажми на вкладку профиля.' },
+  { route:'profile', sel:'[data-tour="friends"]', mode:'next', title:'Друзья', text:'Здесь друзья и их стрики. Приглашай новых по ссылке «Пригласить друга» — и сразу бросай им вызов.' },
+  { route:'', sel:'[data-tour="nav-home"]', mode:'tap', title:'Главная', text:'Домой — на вкладку «Главная». Нажми.' },
+  { route:'home', sel:'', mode:'last', title:'Всё, ты готов!', text:'Нажимай на огонь каждый день, держи стрик и не давай другу тебя обойти. Погнали!' }
+];
+function tourEls() {
+  var hi = document.getElementById('tourHi');
+  if (!hi) { hi = document.createElement('div'); hi.id = 'tourHi'; hi.className = 'tour-hi'; hi.style.display = 'none'; document.body.appendChild(hi); }
+  var card = document.getElementById('tourCard');
+  if (!card) { card = document.createElement('div'); card.id = 'tourCard'; card.className = 'tour-card'; card.style.display = 'none'; document.body.appendChild(card); }
+  return { hi: hi, card: card };
 }
-function showIntro() {
-  INTRO_I = 0;
-  var ov = document.getElementById('introOv');
-  if (!ov) {
-    ov = document.createElement('div');
-    ov.id = 'introOv';
-    ov.className = 'intro-overlay';
-    document.body.appendChild(ov);
-  }
-  introRender();
-  ov.style.display = 'flex';
+function startTour() {
+  TOUR = { i: 0, tries: 0, tapEl: null, tapFn: null };
+  var els = tourEls();
+  els.card.style.display = 'block';
+  window.addEventListener('resize', tourReposition);
+  tourShow();
 }
-function introRender() {
-  var slides = introSlidesHtml();
-  var s = slides[INTRO_I];
+function tourCleanup() {
+  var hi = document.getElementById('tourHi');
+  var card = document.getElementById('tourCard');
+  if (hi) hi.style.display = 'none';
+  if (card) card.style.display = 'none';
+  window.removeEventListener('resize', tourReposition);
+  if (TOUR && TOUR.tapEl && TOUR.tapFn) TOUR.tapEl.removeEventListener('click', TOUR.tapFn, true);
+  TOUR = null;
+}
+function tourDone() { tourCleanup(); api('maIntroSeen').catch(function () {}); }
+function tourNext() { if (!TOUR) return; TOUR.i++; TOUR.tries = 0; tourShow(); }
+function tourReposition() { if (TOUR) tourPlace(); }
+function tourPlace() {
+  var st = TOUR_STEPS[TOUR.i];
+  var els = tourEls();
+  if (!st || !st.sel) { els.hi.style.display = 'none'; return; }
+  var el = document.querySelector(st.sel);
+  if (!el) { els.hi.style.display = 'none'; return; }
+  var r = el.getBoundingClientRect();
+  els.hi.style.display = 'block';
+  els.hi.style.top = (r.top - 6) + 'px';
+  els.hi.style.left = (r.left - 6) + 'px';
+  els.hi.style.width = (r.width + 12) + 'px';
+  els.hi.style.height = (r.height + 12) + 'px';
+}
+function tourShow() {
+  if (!TOUR) return;
+  var st = TOUR_STEPS[TOUR.i];
+  var els = tourEls();
+  if (!st) { tourDone(); return; }
+  if (TOUR.tapEl && TOUR.tapFn) { TOUR.tapEl.removeEventListener('click', TOUR.tapFn, true); TOUR.tapEl = null; TOUR.tapFn = null; }
+  if (st.route && S.route !== st.route) go(st.route);
   var dots = '';
-  for (var i = 0; i < slides.length; i++) dots += '<span class="intro-dot' + (i === INTRO_I ? ' on' : '') + '"></span>';
-  var last = INTRO_I === slides.length - 1;
-  document.getElementById('introOv').innerHTML =
-    '<div class="intro-card">' +
-    '<button class="intro-skip" onclick="introDone()">Пропустить</button>' +
-    '<div class="intro-icon">' + s.icon + '</div>' +
-    '<h2>' + s.title + '</h2><p>' + s.text + '</p>' +
+  for (var i = 0; i < TOUR_STEPS.length; i++) dots += '<span class="intro-dot' + (i === TOUR.i ? ' on' : '') + '"></span>';
+  var last = st.mode === 'last';
+  els.card.innerHTML = '<div class="tour-body"><button class="intro-skip" onclick="tourDone()">Пропустить всё</button>' +
+    '<div class="tour-step">Шаг ' + (TOUR.i + 1) + ' из ' + TOUR_STEPS.length + '</div>' +
+    '<h3>' + st.title + '</h3><p>' + st.text + '</p>' +
     '<div class="intro-dots">' + dots + '</div>' +
-    '<button class="btn" onclick="' + (last ? 'introDone()' : 'introNext()') + '">' + (last ? 'Понятно, поехали!' : 'Далее') + '</button>' +
-    '</div>';
+    '<button class="btn" onclick="' + (last ? 'tourDone()' : 'tourNext()') + '">' + (last ? 'Понятно, поехали!' : (st.mode === 'tap' ? 'Пропустить шаг' : 'Далее')) + '</button></div>';
+  els.hi.style.display = st.sel ? 'block' : 'none';
+  tourFind();
 }
-function introNext() { INTRO_I++; introRender(); }
-function introDone() {
-  var ov = document.getElementById('introOv');
-  if (ov) ov.style.display = 'none';
-  api('maIntroSeen').catch(function () {});
+function tourFind() {
+  if (!TOUR) return;
+  var st = TOUR_STEPS[TOUR.i];
+  if (!st || !st.sel) { tourPlace(); return; }
+  var el = document.querySelector(st.sel);
+  var inNav = el && el.closest && el.closest('#nav');
+  if (el && (inNav || el.offsetParent !== null)) {
+    if (inNav) tourPlace();
+    else {
+      try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      setTimeout(tourPlace, 480);
+    }
+    if (st.mode === 'tap') {
+      TOUR.tapFn = function () { setTimeout(function () { if (TOUR) tourNext(); }, 450); };
+      TOUR.tapEl = el;
+      el.addEventListener('click', TOUR.tapFn, true);
+    }
+    return;
+  }
+  TOUR.tries++;
+  if (TOUR.tries > 30) { tourNext(); return; }
+  setTimeout(tourFind, 150);
 }
-
 /* ---------- старт ---------- */
 tg.ready();
 try { tg.expand(); } catch(e){}
@@ -1154,12 +1238,12 @@ if (!INIT) {
     S.me = d.me;
     S.bot = d.bot || 'nashogonek_bot';
     if (!applyStartParam()) render();
-    if (d.intro) showIntro();
+    if (d.intro) startTour();
   }).catch(function(e){
     document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">😢</div>Не удалось загрузиться. Попробуйте закрыть и открыть приложение.</div>');
   });
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f309cded0adcac',t:'MTc5ODE1MTI5OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f309cded0adcac',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f329c69e78dcac',t:'MTc5ODE1MjYwNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f329c69e78dcac',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
