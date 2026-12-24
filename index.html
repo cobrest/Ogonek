@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Огонёк 🔥</title>
+<title>Огонёк</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -109,6 +109,20 @@ h3{font-size:16px; margin-bottom:8px}
 .kbd{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
 
 .proofimg{width:100%;border-radius:12px;display:block;margin:8px 0;cursor:pointer}
+.ic{display:inline-flex;align-items:center;justify-content:center;width:1.12em;height:1.12em;flex:none;vertical-align:-0.17em}
+.ic svg{width:100%;height:100%;display:block}
+.ic-big{width:74px;height:74px;color:#ff8a2a;vertical-align:middle}
+.ic-gold{color:#f2c14e}.ic-silver{color:#cfd6e4}.ic-bronze{color:#e08a4e}
+.intro-overlay{position:fixed;inset:0;background:rgba(6,6,10,.97);z-index:300;display:none;align-items:center;justify-content:center;padding:22px}
+.intro-card{position:relative;width:100%;max-width:400px;background:#17171f;border:1px solid #2a2a35;border-radius:22px;padding:36px 24px 26px;text-align:center}
+.intro-skip{position:absolute;top:10px;right:14px;background:none;border:0;color:#9a9aa8;font-size:14px;cursor:pointer}
+.intro-icon{height:132px;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.intro-mascot{height:132px}
+.intro-card h2{margin:8px 0 10px;font-size:22px}
+.intro-card p{color:#d8d8e2;line-height:1.55;font-size:15px;margin:0 0 18px}
+.intro-dots{display:flex;gap:7px;justify-content:center;margin-bottom:18px}
+.intro-dot{width:8px;height:8px;border-radius:50%;background:#3a3a48}
+.intro-dot.on{background:#ff8a2a}
 .feedimg{width:56px;height:56px;object-fit:cover;border-radius:10px;cursor:pointer;flex:none;background:#1a1a22}
 .feedvid{width:56px;height:56px;border-radius:10px;background:#1a1a22;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none;cursor:pointer}
 .segbtns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
@@ -189,7 +203,7 @@ function applyStartParam() {
 
 function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function hap(){ try{ tg.HapticFeedback.impactOccurred('light'); }catch(e){} }
-function toast(msg){ var t = document.getElementById('toast'); t.textContent = msg; t.className = 'show'; setTimeout(function(){ t.className = ''; }, 2400); }
+function toast(msg){ var t = document.getElementById('toast'); t.innerHTML = deEmoji(esc(String(msg))); t.className = 'show'; setTimeout(function(){ t.className = ''; }, 2400); }
 var API_URL = 'https://script.google.com/macros/s/AKfycbzfQ1rOd0rfsACHXVhZKgJG76w3k8mu8p2HAXA4c7Dg12VDj97TnEkzeRKo1ABzfGLMZA/exec';
 var __cbSeq = 0;
 function api(name){
@@ -225,6 +239,69 @@ var SVG = {
   bell: '<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg>',
   logoFlame: '<svg viewBox="0 0 24 24"><defs><linearGradient id="lgf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5e3a"/><stop offset="1" stop-color="#ffd23e"/></linearGradient></defs><path fill="url(#lgf)" d="M12 22c4.4 0 7-2.9 7-6.7 0-2.8-1.6-5.1-3.4-6.9-.4 1.3-1.2 2.3-2.3 2.9.3-2.9-1.2-6.3-3.6-8.3.4 3.1-1 4.9-2.6 6.6C5.6 11.2 5 13 5 15.3 5 19.1 7.6 22 12 22z"/></svg>'
 };
+var ICON_PATHS = {
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><line x1="5.5" y1="5.5" x2="18.5" y2="18.5"/>',
+  wrench: '<path d="M14.7 6.3a4.4 4.4 0 0 0-5.9 5.9L3 18l3 3 5.8-5.8a4.4 4.4 0 0 0 5.9-5.9l-2.9 2.9-2.4-.6-.6-2.4 2.9-2.9z"/>',
+  camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  video: '<rect x="2" y="5" width="14" height="14" rx="2"/><polygon points="16 10 22 7 22 17 16 14"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  chat: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/>',
+  gear: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+  sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>',
+  user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+  heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+  trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  crown: '<polyline points="2 20 3 8 8 13 12 5 16 13 21 8 20 20"/><line x1="2" y1="20" x2="20" y2="20"/>',
+  question: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11.5 11 13.5 15 9.5"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+  sad: '<circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  mega: '<path d="M3 11l18-7v16L3 13z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  pencil: '<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  medal: '<circle cx="12" cy="14" r="5"/><path d="M8.6 9.8 6 3h4l2 3.6L14 3h4l-2.6 6.8"/>',
+  down: '<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>',
+  warn: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'
+};
+var EMOJI_ICONS = {
+  '🔥': ['flame', ''], '✅': ['check', ''], '❌': ['x', ''], '⏳': ['clock', ''],
+  '🚫': ['ban', ''], '⛔': ['ban', ''], '🔧': ['wrench', ''], '📸': ['camera', ''],
+  '🎬': ['video', ''], '📩': ['mail', ''], '📨': ['send', ''], '📥': ['download', ''],
+  '➕': ['plus', ''], '🏆': ['trophy', ''], '🔗': ['link', ''], '💬': ['chat', ''],
+  '⚙': ['gear', ''], '🎉': ['sparkles', ''], '👤': ['user', ''], '👥': ['users', ''],
+  '🚩': ['flag', ''], '🏁': ['flag', ''], '🧹': ['sparkles', ''], '🤝': ['heart', ''],
+  '🗑': ['trash', ''], '👑': ['crown', ''], '❓': ['question', ''], '🛡': ['shield', ''],
+  '📱': ['phone', ''], '😢': ['sad', ''], '🎯': ['target', ''], '📢': ['mega', ''],
+  '👋': ['sparkles', ''], '🙌': ['sparkles', ''], '⚔': ['zap', ''], '✏': ['pencil', ''],
+  '🥇': ['medal', 'ic-gold'], '🏅': ['medal', 'ic-gold'], '🥈': ['medal', 'ic-silver'],
+  '🥉': ['medal', 'ic-bronze'], '👇': ['down', ''], '⚠': ['warn', ''], '🔒': ['lock', '']
+};
+var EMOJI_RE = new RegExp('(' + Object.keys(EMOJI_ICONS).join('|') + ')\uFE0F?', 'g');
+function icSvg(name) {
+  if (name === 'flame') return SVG.logoFlame;
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON_PATHS[name] + '</svg>';
+}
+function ic(name, cls) { return '<span class="ic' + (cls ? ' ' + cls : '') + '">' + icSvg(name) + '</span>'; }
+function deEmoji(s) {
+  if (typeof s !== 'string') return s;
+  return s.replace(EMOJI_RE, function (m, ch) {
+    var it = EMOJI_ICONS[ch];
+    return it ? ic(it[0], it[1]) : m;
+  });
+}
+
 var NAV = [
   { r:'home', svg:'home', t:'Главная' },
   { r:'rating', svg:'stats', t:'Рейтинг' },
@@ -246,8 +323,8 @@ function drawNav(){
   el.innerHTML = h;
   el.style.display = 'flex';
 }
-function view(html){ document.getElementById('app').innerHTML = html; drawNav(); }
-function loading(){ document.getElementById('app').innerHTML = '<div class="center"><div class="logo-load">🔥</div>Загрузка…</div>'; }
+function view(html){ document.getElementById('app').innerHTML = deEmoji(html); drawNav(); }
+function loading(){ document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">🔥</div>Загрузка…</div>'); }
 
 /* ---------- главная ---------- */
 function renderHome(){
@@ -871,7 +948,8 @@ function renderHelp(){
   loading();
   api('maHelp').then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
-    view('<h2>❓ Как играть</h2><div class="card" style="white-space:pre-line;line-height:1.55">' + esc(d.text) + '</div>');
+    view('<h2>❓ Как играть</h2><div class="card" style="white-space:pre-line;line-height:1.55">' + esc(d.text) + '</div>' +
+      '<button class="btn" style="margin-top:12px" onclick="showIntro()">' + ic('sparkles') + ' Показать гайд по игре заново</button>');
   }).catch(fail);
 }
 
@@ -1007,22 +1085,69 @@ function render(){
   else renderHome();
 }
 
+/* ---------- онбординг: гайд при первом открытии ---------- */
+var INTRO_I = 0;
+function icBig(name) { return '<span class="ic ic-big">' + icSvg(name) + '</span>'; }
+function introSlidesHtml() {
+  return [
+    { icon: '<img src="' + MASCOT + '" class="intro-mascot" alt="">', title: 'Добро пожаловать в «Огонёк»', text: 'Огонёк — игра на слабо: ты и друг спорите на привычки и каждый день доказываете фото- и видеоотчётами, что не сдаётесь.' },
+    { icon: icBig('flame'), title: 'Ежедневный чек-ин', text: 'Каждый день заходи в приложение и жми на огонь внизу экрана. Серия подряд дней даёт стрик — пропустил день, серия сгорела.' },
+    { icon: icBig('target'), title: 'Челленджи с друзьями', text: 'Создай вызов по шаблону или придумай свой и отправь другу. В отчётный день присылай фото или видео: напарник подтверждает отчёт или отклоняет с комментарием — до дедлайна можно отправить исправленное.' },
+    { icon: icBig('check'), title: 'Привычки и рейтинг', text: 'Привычки — простые ежедневные отметки сам с собой. В рейтинге лига считается по текущему стрику (челленджи и чек-ины), а легенды — по лучшей серии. Участие — по согласию в профиле.' },
+    { icon: icBig('users'), title: 'Друзья, поддержка и помощь', text: 'Приглашай друзей по ссылке из профиля и следи за их стриками. Вопросы и жалобы — в разделе поддержки в профиле, правила всегда доступны в помощи. Кнопка внизу экрана — твой главный огонь.' }
+  ];
+}
+function showIntro() {
+  INTRO_I = 0;
+  var ov = document.getElementById('introOv');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'introOv';
+    ov.className = 'intro-overlay';
+    document.body.appendChild(ov);
+  }
+  introRender();
+  ov.style.display = 'flex';
+}
+function introRender() {
+  var slides = introSlidesHtml();
+  var s = slides[INTRO_I];
+  var dots = '';
+  for (var i = 0; i < slides.length; i++) dots += '<span class="intro-dot' + (i === INTRO_I ? ' on' : '') + '"></span>';
+  var last = INTRO_I === slides.length - 1;
+  document.getElementById('introOv').innerHTML =
+    '<div class="intro-card">' +
+    '<button class="intro-skip" onclick="introDone()">Пропустить</button>' +
+    '<div class="intro-icon">' + s.icon + '</div>' +
+    '<h2>' + s.title + '</h2><p>' + s.text + '</p>' +
+    '<div class="intro-dots">' + dots + '</div>' +
+    '<button class="btn" onclick="' + (last ? 'introDone()' : 'introNext()') + '">' + (last ? 'Понятно, поехали!' : 'Далее') + '</button>' +
+    '</div>';
+}
+function introNext() { INTRO_I++; introRender(); }
+function introDone() {
+  var ov = document.getElementById('introOv');
+  if (ov) ov.style.display = 'none';
+  api('maIntroSeen').catch(function () {});
+}
+
 /* ---------- старт ---------- */
 tg.ready();
 try { tg.expand(); } catch(e){}
 if (!INIT) {
-  document.getElementById('app').innerHTML = '<div class="center"><div class="logo-load">🔥</div><h2>Огонёк</h2>Откройте приложение синей кнопкой меню внизу или кнопкой «🔥 Открыть Огонёк» в чате бота @nashogonek_bot</div>';
+  document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">🔥</div><h2>Огонёк</h2>Откройте приложение синей кнопкой меню внизу или кнопкой «🔥 Открыть Огонёк» в чате бота @nashogonek_bot</div>');
 } else {
   api('maBoot').then(function(d){
-    if (!d.ok) { document.getElementById('app').innerHTML = '<div class="center"><div class="logo-load">🔥</div>' + esc(d.error || 'Ошибка входа') + '</div>'; return; }
+    if (!d.ok) { document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">🔥</div>' + esc(d.error || 'Ошибка входа') + '</div>'); return; }
     S.me = d.me;
     S.bot = d.bot || 'nashogonek_bot';
     if (!applyStartParam()) render();
+    if (d.intro) showIntro();
   }).catch(function(e){
-    document.getElementById('app').innerHTML = '<div class="center"><div class="logo-load">😢</div>Не удалось загрузиться. Попробуйте закрыть и открыть приложение.</div>';
+    document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">😢</div>Не удалось загрузиться. Попробуйте закрыть и открыть приложение.</div>');
   });
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f300918f67dcac',t:'MTc5ODE1MDkxOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f300918f67dcac',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
