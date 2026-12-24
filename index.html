@@ -111,6 +111,17 @@ h3{font-size:16px; margin-bottom:8px}
 .lvlbadge i{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
 .lvlbar{height:8px;background:var(--inner);border-radius:6px;margin-top:8px;overflow:hidden}
 .lvlbar>div{height:100%;background:linear-gradient(90deg,var(--fire1),var(--fire2));border-radius:6px;transition:width .6s ease}
+.lvl-t0{border-color:#6b7280}
+.lvl-card.lvl-t0{box-shadow:0 0 6px rgba(120,130,150,.22)}
+.lvl-t1{border-color:#ff9f43;box-shadow:0 0 10px rgba(255,159,67,.55)}
+.lvl-t2{border-color:#ff6b35;box-shadow:0 0 16px rgba(255,107,53,.75)}
+.lvl-t3{border-color:#ffc312;box-shadow:0 0 22px rgba(255,195,18,.9)}
+.lvl-t4{border-color:#e84118;box-shadow:0 0 26px rgba(232,65,24,.95)}
+.lvl-t5{border-color:#c56cf0;box-shadow:0 0 30px rgba(197,108,240,.95),0 0 54px rgba(255,170,40,.5)}
+.ava.lvl-t4{animation:lvlFlicker 1.7s ease-in-out infinite}
+.ava.lvl-t5{animation:lvlFlicker 1.25s ease-in-out infinite}
+@keyframes lvlFlicker{0%,100%{filter:brightness(1)}50%{filter:brightness(1.28)}}
+.lvl-card{transition:box-shadow .5s ease,border-color .5s ease}
 .mascot-party{animation:mascotParty .9s ease !important}
 @keyframes mascotParty{0%{transform:scale(1) rotate(0deg)}30%{transform:scale(1.18) rotate(-6deg) translateY(-14px)}55%{transform:scale(.94) rotate(5deg) translateY(4px)}75%{transform:scale(1.12) rotate(-3deg) translateY(-8px)}100%{transform:scale(1) rotate(0deg)}}
 .spark-fx{position:fixed;z-index:10001;pointer-events:none;width:22px;height:22px;animation:sparkUp 1.1s ease-out forwards}
@@ -166,7 +177,7 @@ textarea.input{height:84px;resize:vertical}
 </head>
 <body>
 <input type="file" id="upInp" accept="image/*,video/*" style="display:none">
-<div id="app"><div class="center"><div class="logo-load">🔥</div>Загружаем «Огонёк»…</div></div>
+<div id="app"><div class="center"><div class="logo-load"><svg style="width:72px;height:72px" viewBox="0 0 24 24"><defs><linearGradient id="lgf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5e3a"/><stop offset="1" stop-color="#ffd23e"/></linearGradient></defs><path fill="url(#lgf)" d="M12 22c4.4 0 7-2.9 7-6.7 0-2.8-1.6-5.1-3.4-6.9-.4 1.3-1.2 2.3-2.3 2.9.3-2.9-1.2-6.3-3.6-8.3.4 3.1-1 4.9-2.6 6.6C5.6 11.2 5 13 5 15.3 5 19.1 7.6 22 12 22z"/></svg></div>Загружаем «Огонёк»…</div></div>
 <div class="nav" id="nav" style="display:none"></div>
 <div id="toast"></div>
 <script>
@@ -373,7 +384,7 @@ function renderHome(){
     if (d.best) h += '<span class="chip fire">🏆 лучший ' + d.best + '</span>';
     if (d.place) h += '<span class="chip fire">#' + d.place + ' в лиге</span>';
     h += '</div>';
-    if (d.ci && !d.ci.doneToday) h += '<div class="gcard tap" data-tour="checkin" style="text-align:center" onclick="doCheckin()"><b>🔥 Ежедневный чек-ин</b><div class="sub">Нажми на огонь внизу или сюда — серия подряд дней</div></div>';
+    if (d.ci && !d.ci.doneToday) h += '<div class="gcard tap" data-tour="checkin" style="text-align:center" onclick="doCheckin()"><b>🔥 Ежедневный чек-ин</b><div class="sub">Нажми на огонь внизу или сюда — серия подряд дней' + (d.ci && d.ci.freezeAvail ? ' · 🧊 заморозка доступна' : '') + '</div></div>';
     else if (d.ci && d.ci.doneToday) h += '<div class="gcard" style="text-align:center">✅ Чек-ин сегодня · серия: <b>' + d.ci.streak + ' дн.</b> 🔥</div>';
     if (d.confirmList) for (var ci2 = 0; ci2 < d.confirmList.length; ci2++) { var cf = d.confirmList[ci2]; h += '<div class="gcard tap" style="border-color:var(--fire2)" onclick="go(' + q('ch') + ',' + q(cf.id) + ')"><b>📸 «' + esc(cf.title) + '» — отчёт ждёт проверки</b><div class="sub">' + esc(cf.from) + ' прислал отчёт · нажми, чтобы засчитать</div></div>'; }
     if (d.offersList && d.offersList.length) { for (var oi = 0; oi < d.offersList.length; oi++) { var of = d.offersList[oi]; h += '<div class="gcard tap" style="border-color:var(--fire2)" onclick="go(' + q('ch') + ',' + q(of.id) + ')"><b>📩 Вызов от ' + esc(of.from) + '</b><div class="sub">«' + esc(of.title) + '» · нажми, чтобы принять</div></div>'; } }
@@ -402,8 +413,8 @@ function renderHome(){
       h += '<div class="vs">VS</div>';
       h += '<div class="duel-side"><img src="' + (du.otherAva || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="duel-name">' + esc(du.otherName) + '</div><div class="duel-streak">' + du.otherStreak + ' 🔥</div></div>';
       h += '</div></div>';
-      if (du.dueToday && !du.reportedToday) h += '<button class="btn" onclick="startReport(' + q(du.id) + ')">📸 Отчитаться</button>';
-      else if (du.reportedToday) h += '<div class="sub" style="text-align:center;margin-top:8px">✅ Отчёт за сегодня отправлен</div>';
+      if (du.dueToday && (!du.reportedToday || du.reworkToday)) h += '<button class="btn" onclick="startReport(' + q(du.id) + ')">📸 Отчитаться' + (du.reworkToday ? ' (исправленный)' : '') + '</button>';
+      else if (du.reportedToday && !du.reworkToday) h += '<div class="sub" style="text-align:center;margin-top:8px">✅ Отчёт за сегодня отправлен</div>';
       if (du.reworkToday) h += '<div class="sub" style="text-align:center;margin-top:6px;color:var(--amber)">🔧 Отчёт на исправлении' + (du.reworkComment ? ': ' + esc(du.reworkComment) : '') + '</div>';
     }
     h += '</div>';
@@ -480,6 +491,9 @@ var PHRASES = [
 ];
 function randomPhrase() { return PHRASES[Math.floor(Math.random() * PHRASES.length)]; }
 var TIER_COLORS = ['#8fa3bf', '#ff9f43', '#ff6b35', '#ffc312', '#e84118', '#c56cf0'];
+function lvlTierIdx(lvl) { if (!lvl) return -1; return Math.min(5, Math.max(0, lvl.tier || 0)); }
+function lvlFrameClass(lvl) { var t = lvlTierIdx(lvl); return t < 0 ? '' : ' lvl-t' + t; }
+function lvlCardClass(lvl) { var t = lvlTierIdx(lvl); return t < 0 ? '' : ' lvl-card lvl-t' + t; }
 function lvlBadgeHtml(lvl) {
   if (!lvl) return '';
   var col = TIER_COLORS[lvl.tier || 0] || '#ffb340';
@@ -539,6 +553,7 @@ function openShareCard(data) {
       '<button class="btn sec" onclick="nativeShareCard()">Поделиться</button>' +
       '<button class="btn ghost" onclick="closeShareCard()">Закрыть</button>' +
     '</div>' +
+    '<div id="shareDone" style="display:flex;flex-direction:column;align-items:center"></div>' +
     '<div class="sub" style="text-align:center;max-width:340px">Скачай картинку для сторис или сделай скриншот карточки — ссылка-приглашение уже внутри</div>';
   document.body.appendChild(ov);
 }
@@ -546,6 +561,38 @@ function nativeShareCard() {
   if (!SHARE_DATA || !S.me) return;
   var link = appStartLink('fr_' + S.me.id);
   tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(SHARE_DATA.shareText));
+}
+function showCardPng(pngUrl) {
+  var box = document.getElementById('shareDone');
+  if (!box) return;
+  box.innerHTML = '<img src="' + pngUrl + '" style="width:min(92vw,400px);border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.5)"><div class="sub" style="text-align:center;max-width:340px;margin-top:8px">Зажми картинку, чтобы сохранить в галерею, или сделай скриншот</div>';
+  try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+}
+function uploadCardPng(png) {
+  var rd = new FileReader();
+  rd.onload = function () {
+    var parts = String(rd.result || '').split(',');
+    var b64 = parts.length > 1 ? parts[1] : '';
+    if (!b64) { toast('Не вышло — сделай скриншот карточки'); return; }
+    var token = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 99999);
+    try {
+      fetch(API_URL + '?card=1&token=' + token + '&init=' + encodeURIComponent(INIT), { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: b64 }).catch(function () {});
+    } catch (e) {}
+    var tries = 0;
+    var poll = function () {
+      api('maCardLink', token).then(function (d) {
+        if (d.ok) {
+          try { tg.openLink(d.url); } catch (e2) {}
+          toast('Картинка готова! Открываю скачивание — в сторис её');
+          return;
+        }
+        if (++tries < 14) setTimeout(poll, 1300);
+        else toast('Ссылка готовится дольше обычного — сделай скриншот карточки');
+      }).catch(function () { if (++tries < 14) setTimeout(poll, 1300); });
+    };
+    setTimeout(poll, 1400);
+  };
+  rd.readAsDataURL(png);
 }
 function downloadShareCard() {
   if (!SHARE_DATA) return;
@@ -584,13 +631,14 @@ function downloadShareCard() {
     if (!cv.toBlob) { toast('Сделай скриншот карточки выше'); return; }
     cv.toBlob(function (png) {
       if (!png) { toast('Не вышло — сделай скриншот карточки'); return; }
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(png);
-      a.download = 'ogonek-card.png';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      toast('Картинка готова! Пости в сторис и зови друзей');
+      showCardPng(URL.createObjectURL(png));
+      var file = null;
+      try { file = new File([png], 'ogonek-card.png', { type: 'image/png' }); } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: 'Огонёк', text: SHARE_DATA.shareText }).catch(function () { uploadCardPng(png); });
+        return;
+      }
+      uploadCardPng(png);
     }, 'image/png');
   };
   img.onerror = function () { toast('Не вышло — сделай скриншот карточки'); };
@@ -662,6 +710,7 @@ function chItem(c, first){
   h += '</div></div><div style="color:var(--hint)">›</div></div>';
   return h;
 }
+function rematchCh(){ go('newch'); }
 function chAct(id, action){
   hap();
   var doIt = function(){
@@ -699,18 +748,20 @@ function renderCh(id){
       h += '</div>';
     }
     if (d.reworkToday) h += '<div class="gcard"><b>🔧 Отчёт не принят</b>' + (d.reworkComment ? ': «' + esc(d.reworkComment) + '»' : '') + '<div class="sub">Исправь до ' + c.dl + ':00 — стрик не сгорит!</div></div>';
-    if (c.status === 'active' && d.dueToday && !d.reportedToday) {
+    if (c.status === 'active' && d.dueToday && (!d.reportedToday || d.reworkToday)) {
       h += '<button class="btn" onclick="startReport(' + q(c.id) + ')">📸 Отчитаться' + (d.reworkToday ? ' (исправленный)' : '') + '</button>';
       h += '<div style="text-align:center;margin-top:6px"><span class="sub tap" onclick="reportVia(' + q(c.id) + ')">🎬 Видео больше 8 МБ — через бот</span></div>';
-    } else if (c.status === 'active' && d.reportedToday) {
+    } else if (c.status === 'active' && d.reportedToday && !d.reworkToday) {
       h += '<div class="card" style="text-align:center">✅ Отчёт за сегодня отправлен</div>';
     }
     if (c.status === 'active') h += '<button class="btn ghost" style="margin-top:10px" onclick="chAct(' + q(c.id) + ',' + q('finish') + ')">🏁 Завершить досрочно</button>';
     if (c.status === 'done') {
       var mySt = (c.a === d.myId) ? d.stA : d.stB;
       var otSt = (c.a === d.myId) ? d.stB : d.stA;
+      S.rematch = { fid: (c.a === d.myId) ? c.b : c.a, title: c.title, freq: c.freq, days: c.days || 30, dl: c.dl };
       S.chShare = { title: c.title.toUpperCase().slice(0, 24), big: mySt.ok + ' : ' + otSt.ok, bigSub: 'отчётов засчитано — ты и напарник', rows: [['Твоя лучшая серия', mySt.best + ' дн.'], ['Отчётов напарника', otSt.ok], ['Твоих пропусков', mySt.fail]], cta: 'Реванш? Бросай вызов!', shareText: 'Челлендж «' + c.title + '» в «Огоньке» завершён: ' + mySt.ok + ':' + otSt.ok + '. Сможешь лучше?' };
       h += '<button class="btn" style="margin-top:10px" onclick="openChShare()">📸 Поделиться результатом</button>';
+      h += '<button class="btn sec" style="margin-top:10px" onclick="rematchCh()">🔁 Реванш — тот же челлендж</button>';
     }
     if (c.status === 'offer' && c.iAmOfferRecipient) {
       h += '<button class="btn green" onclick="chAct(' + q(c.id) + ',' + q('accept') + ')">✅ Принять вызов</button>';
@@ -801,7 +852,7 @@ function renderRating(){
   }).catch(fail);
 }
 function lbTabsHtml(){
-  var tabs = [['ci', 'Чек-ин'], ['liga', 'Серии сейчас'], ['legends', 'Лучшие за всё время']];
+  var tabs = [['ci', 'Чек-ин'], ['liga', 'Серии сейчас'], ['legends', 'Рекорды'], ['friends', 'Друзья']];
   var h = '';
   for (var i = 0; i < tabs.length; i++) h += '<button class="' + (S.lbTab === tabs[i][0] ? 'on' : '') + '" onclick="lbTab(' + q(tabs[i][0]) + ')">' + tabs[i][1] + '</button>';
   return h;
@@ -819,6 +870,7 @@ function lbListHtml(d){
   var arr, unit, title, place;
   if (tab === 'ci') { arr = d.ci || d.liga || []; unit = 'дн.'; title = '🔥 Чек-ин — серия сейчас'; place = d.myCi; }
   else if (tab === 'liga') { arr = d.liga || []; unit = '🔥'; title = '⚔️ Лига стриков — серии челленджей сейчас'; place = d.myLiga; }
+  else if (tab === 'friends') { arr = d.friendsTop || []; unit = 'exp'; title = '👥 Среди друзей — по уровню'; place = d.myFr; }
   else { arr = d.legends || []; unit = 'дн.'; title = '👑 Легенды — лучшие серии за всё время'; place = d.myLeg; }
   var h = '<div class="section-title">' + title + '</div>';
   if (!arr.length) h += '<div class="empty">Пока никого — стань первым!</div>';
@@ -857,7 +909,7 @@ function renderProfile(){
     S.me = d.me;
     S.profStats = { ci: d.ci ? d.ci.streak : 0, ciTotal: d.ci ? d.ci.total : 0, best: d.best };
     var h = '<h2>👤 Профиль</h2>';
-    h += '<div class="gcard"><div class="row"><img class="ava" style="width:56px;height:56px" src="' + ((d.me && d.me.ava) || AVA_A) + '" onerror="this.onerror=null;this.src=AVA_A"><div class="grow"><div class="name" style="font-size:18px">' + esc(d.me.name) + '</div><div class="sub">' + (d.me.isAdmin ? '⚙️ администратор' : 'игрок «Огонька»') + '</div></div></div>';
+    h += '<div class="gcard' + lvlCardClass(d.me.lvl) + '"><div class="row"><img class="ava' + lvlFrameClass(d.me.lvl) + '" style="width:56px;height:56px" src="' + ((d.me && d.me.ava) || AVA_A) + '" onerror="this.onerror=null;this.src=AVA_A"><div class="grow"><div class="name" style="font-size:18px">' + esc(d.me.name) + '</div><div class="sub">' + (d.me.isAdmin ? '⚙️ администратор' : 'игрок «Огонька»') + '</div></div></div>';
     h += '<div style="margin-top:6px">' + lvlBadgeHtml(d.me.lvl) + '</div>';
     h += '<div style="max-width:320px;margin:2px auto 0">' + lvlBarHtml(d.me.lvl) + '</div>';
     h += '<div class="stat-grid" style="margin-top:12px">';
@@ -872,7 +924,7 @@ function renderProfile(){
     if (!fr.items.length) h += '<div class="empty">Пока нет друзей — пригласи первого!</div>';
     for (var i = 0; i < fr.items.length; i++) {
       var f = fr.items[i];
-      h += '<div class="list-item tap" onclick="go(' + q('friend') + ',' + q(f.id) + ')"><img class="ava" src="' + (f.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(f.name) + '</div><div class="sub">стрик ' + f.streak + ' дн. 🔥 · лучший ' + f.best + (f.lvl ? ' · ' + esc(f.lvl.tierName) + ' ур. ' + f.lvl.level : '') + '</div></div><div style="color:var(--hint)">›</div></div>';
+      h += '<div class="list-item tap" onclick="go(' + q('friend') + ',' + q(f.id) + ')"><img class="ava' + lvlFrameClass(f.lvl) + '" src="' + (f.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(f.name) + '</div><div class="sub">стрик ' + f.streak + ' дн. 🔥 · лучший ' + f.best + (f.lvl ? ' · ' + esc(f.lvl.tierName) + ' ур. ' + f.lvl.level : '') + '</div></div><div style="color:var(--hint)">›</div></div>';
     }
     h += '<div class="gcard"><h3>🔗 Пригласить друга</h3><div class="sub">Отправь другу ссылку — и станете напарниками</div>';
     h += '<button class="btn" onclick="inviteFriend()">📨 Поделиться ссылкой</button></div>';
@@ -892,7 +944,7 @@ function renderFriend(fid){
   api('maFriend', fid).then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var h = '<span class="back" onclick="go(' + q('profile') + ')">‹ Назад</span>';
-    h += '<div class="gcard" style="text-align:center"><img class="ava" style="width:72px;height:72px;margin:0 auto 8px" src="' + (d.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><h2>' + esc(d.name) + '</h2>';
+    h += '<div class="gcard' + lvlCardClass(d.lvl) + '" style="text-align:center"><img class="ava' + lvlFrameClass(d.lvl) + '" style="width:72px;height:72px;margin:0 auto 8px" src="' + (d.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><h2>' + esc(d.name) + '</h2>';
     h += '<div style="margin-top:4px">' + lvlBadgeHtml(d.lvl) + '</div>';
     h += '<div style="max-width:320px;margin:2px auto 0">' + lvlBarHtml(d.lvl) + '</div>';
     h += '<div class="stat-grid">';
@@ -1035,7 +1087,8 @@ function doCheckin(){
       else if (d.ci.streak === 30) extra = ' 👑 30 дней подряд!';
       else if (d.ci.streak === 100) extra = ' 🏆 100 дней!';
       var wasLvl = S.me && S.me.lvl ? S.me.lvl.level : 0;
-      if (d.lvl && wasLvl && d.lvl.level > wasLvl) toast('🎉 Новый уровень! ' + d.lvl.tierName + ' · ' + d.lvl.level + '. ' + randomPhrase());
+      if (d.froze) toast('🧊 Заморозка спасла твой стрик! Серия: ' + d.ci.streak + ' дн. ' + randomPhrase());
+      else if (d.lvl && wasLvl && d.lvl.level > wasLvl) toast('🎉 Новый уровень! ' + d.lvl.tierName + ' · ' + d.lvl.level + '. ' + randomPhrase());
       else toast('🔥 Чек-ин засчитан! Серия: ' + d.ci.streak + ' дн.' + extra + ' ' + randomPhrase());
     }
     if (S.route === 'home') renderHome();
@@ -1180,7 +1233,7 @@ function renderNewCh(){
     h += '<div class="gcard"><h3>1. С кем спорить?</h3>';
     if (!fr.items.length) h += '<div class="sub">Пока нет друзей — пригласи первого в профиле по ссылке 🔗</div>';
     for (var i = 0; i < fr.items.length; i++) {
-      h += '<div class="list-item tap" onclick="ncFriend(this,' + q(fr.items[i].id) + ')"><img class="ava" src="' + (fr.items[i].ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(fr.items[i].name) + '</div><div class="sub">стрик ' + fr.items[i].streak + ' дн. 🔥</div></div></div>';
+      h += '<div class="list-item tap" data-fid="' + fr.items[i].id + '" onclick="ncFriend(this,' + q(fr.items[i].id) + ')"><img class="ava" src="' + (fr.items[i].ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(fr.items[i].name) + '</div><div class="sub">стрик ' + fr.items[i].streak + ' дн. 🔥</div></div></div>';
     }
     h += '</div>';
     h += '<div class="gcard"><h3>2. Шаблон или своё</h3><div class="segbtns">';
@@ -1195,6 +1248,12 @@ function renderNewCh(){
     h += '<h3>5. Дедлайн (час отчёта)</h3><div class="segbtns" id="ncDl">' + ncSeg('dl', [12,18,20,21,23], ['12:00','18:00','20:00','21:00','23:00'], NC.dl) + '</div></div>';
     h += '<button class="btn" onclick="ncSubmit()">📩 Отправить вызов</button>';
     view(h);
+    if (S.rematch) {
+      var rmEl = document.querySelector('[data-fid="' + S.rematch.fid + '"]');
+      if (rmEl) ncFriend(rmEl, S.rematch.fid);
+      ncTpl(S.rematch.freq, S.rematch.days, S.rematch.dl, S.rematch.title);
+      S.rematch = null;
+    }
   }).catch(fail);
 }
 
@@ -1465,6 +1524,6 @@ if (!INIT) {
   });
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f34fe8efc9dcac',t:'MTc5ODE1NDE2OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f34fe8efc9dcac',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f38d38ab17dcac',t:'MTc5ODE1NjY4MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f38d38ab17dcac',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
