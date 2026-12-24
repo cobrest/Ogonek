@@ -246,9 +246,9 @@ function renderHome(){
     } else {
       var du = d.duel;
       h += '<div class="duel" onclick="go(' + q('ch') + ',' + q(du.id) + ')"><div class="duel-title">' + esc(du.title) + '</div><div class="duel-row">';
-      h += '<div class="duel-side"><img src="' + AVA_A + '"><div class="duel-name">Вы</div><div class="duel-streak">' + du.myStreak + ' 🔥</div></div>';
+      h += '<div class="duel-side"><img src="' + ((d.me && d.me.ava) || AVA_A) + '" onerror="this.onerror=null;this.src=AVA_A"><div class="duel-name">Вы</div><div class="duel-streak">' + du.myStreak + ' 🔥</div></div>';
       h += '<div class="vs">VS</div>';
-      h += '<div class="duel-side"><img src="' + AVA_B + '"><div class="duel-name">' + esc(du.otherName) + '</div><div class="duel-streak">' + du.otherStreak + ' 🔥</div></div>';
+      h += '<div class="duel-side"><img src="' + (du.otherAva || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="duel-name">' + esc(du.otherName) + '</div><div class="duel-streak">' + du.otherStreak + ' 🔥</div></div>';
       h += '</div></div>';
       if (du.dueToday && !du.reportedToday) h += '<button class="btn" onclick="startReport(' + q(du.id) + ')">📸 Отчитаться</button>';
       else if (du.reportedToday) h += '<div class="sub" style="text-align:center;margin-top:8px">✅ Отчёт за сегодня отправлен</div>';
@@ -315,7 +315,7 @@ function renderChallenges(){
   }).catch(fail);
 }
 function chItem(c){
-  var h = '<div class="list-item tap" onclick="go(' + q('ch') + ',' + q(c.id) + ')"><img class="ava" src="' + AVA_B + '"><div class="grow">';
+  var h = '<div class="list-item tap" onclick="go(' + q('ch') + ',' + q(c.id) + ')"><img class="ava" src="' + (c.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow">';
   h += '<div class="name">' + esc(c.title) + '</div><div class="sub">с ' + esc(c.otherName) + ' · ';
   if (c.status === 'active') h += 'стрик ' + c.cur + ' дн. 🔥';
   else if (c.status === 'offer') h += 'ждёт ответа';
@@ -344,9 +344,9 @@ function renderCh(id){
     h += '<h2>' + esc(c.title) + '</h2>';
     h += '<div class="sub" style="margin-bottom:12px">с ' + esc(c.otherName) + ' · ' + (c.freq === 1 ? 'каждый день' : 'раз в ' + c.freq + ' дн.') + ' · до ' + c.dl + ':00</div>';
     h += '<div class="gcard"><div class="duel"><div class="duel-row">';
-    h += '<div class="duel-side"><img src="' + AVA_A + '"><div class="duel-name">' + (c.a === d.myId ? 'Ты' : esc(d.nameA)) + '</div><div class="duel-streak">' + d.stA.cur + ' 🔥</div><div class="sub">✅' + d.stA.ok + ' ❌' + d.stA.fail + '</div></div>';
+    h += '<div class="duel-side"><img src="' + (d.avaA || AVA_A) + '" onerror="this.onerror=null;this.src=AVA_A"><div class="duel-name">' + (c.a === d.myId ? 'Ты' : esc(d.nameA)) + '</div><div class="duel-streak">' + d.stA.cur + ' 🔥</div><div class="sub">✅' + d.stA.ok + ' ❌' + d.stA.fail + '</div></div>';
     h += '<div class="vs">VS</div>';
-    h += '<div class="duel-side"><img src="' + AVA_B + '"><div class="duel-name">' + (c.b === d.myId ? 'Ты' : esc(d.nameB)) + '</div><div class="duel-streak">' + d.stB.cur + ' 🔥</div><div class="sub">✅' + d.stB.ok + ' ❌' + d.stB.fail + '</div></div>';
+    h += '<div class="duel-side"><img src="' + (d.avaB || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="duel-name">' + (c.b === d.myId ? 'Ты' : esc(d.nameB)) + '</div><div class="duel-streak">' + d.stB.cur + ' 🔥</div><div class="sub">✅' + d.stB.ok + ' ❌' + d.stB.fail + '</div></div>';
     h += '</div></div></div>';
     if (d.partnerPending) {
       var pp = d.partnerPending;
@@ -483,7 +483,7 @@ function renderProfile(){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     S.me = d.me;
     var h = '<h2>👤 Профиль</h2>';
-    h += '<div class="gcard"><div class="row"><img class="ava" style="width:56px;height:56px" src="' + AVA_A + '"><div class="grow"><div class="name" style="font-size:18px">' + esc(d.me.name) + '</div><div class="sub">' + (d.me.isAdmin ? '⚙️ администратор' : 'игрок «Огонька»') + '</div></div></div>';
+    h += '<div class="gcard"><div class="row"><img class="ava" style="width:56px;height:56px" src="' + ((d.me && d.me.ava) || AVA_A) + '" onerror="this.onerror=null;this.src=AVA_A"><div class="grow"><div class="name" style="font-size:18px">' + esc(d.me.name) + '</div><div class="sub">' + (d.me.isAdmin ? '⚙️ администратор' : 'игрок «Огонька»') + '</div></div></div>';
     h += '<div class="stat-grid" style="margin-top:12px">';
     h += '<div class="stat"><div class="v">' + d.streak + '</div><div class="l">стрик 🔥</div></div>';
     h += '<div class="stat"><div class="v">' + d.best + '</div><div class="l">лучшая серия</div></div>';
@@ -495,7 +495,7 @@ function renderProfile(){
     if (!fr.items.length) h += '<div class="empty">Пока нет друзей — пригласи первого!</div>';
     for (var i = 0; i < fr.items.length; i++) {
       var f = fr.items[i];
-      h += '<div class="list-item tap" onclick="go(' + q('friend') + ',' + q(f.id) + ')"><img class="ava" src="' + AVA_B + '"><div class="grow"><div class="name">' + esc(f.name) + '</div><div class="sub">стрик ' + f.streak + ' дн. 🔥 · лучший ' + f.best + '</div></div><div style="color:var(--hint)">›</div></div>';
+      h += '<div class="list-item tap" onclick="go(' + q('friend') + ',' + q(f.id) + ')"><img class="ava" src="' + (f.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(f.name) + '</div><div class="sub">стрик ' + f.streak + ' дн. 🔥 · лучший ' + f.best + '</div></div><div style="color:var(--hint)">›</div></div>';
     }
     h += '<div class="gcard"><h3>🔗 Пригласить друга</h3><div class="sub">Отправь другу ссылку — и станете напарниками</div>';
     h += '<button class="btn" onclick="inviteFriend()">📨 Поделиться ссылкой</button></div>';
@@ -515,7 +515,7 @@ function renderFriend(fid){
   api('maFriend', fid).then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var h = '<span class="back" onclick="go(' + q('profile') + ')">‹ Назад</span>';
-    h += '<div class="gcard" style="text-align:center"><img class="ava" style="width:72px;height:72px;margin:0 auto 8px" src="' + AVA_B + '"><h2>' + esc(d.name) + '</h2>';
+    h += '<div class="gcard" style="text-align:center"><img class="ava" style="width:72px;height:72px;margin:0 auto 8px" src="' + (d.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><h2>' + esc(d.name) + '</h2>';
     h += '<div class="stat-grid">';
     h += '<div class="stat"><div class="v">' + d.streak + '</div><div class="l">стрик 🔥</div></div>';
     h += '<div class="stat"><div class="v">' + d.best + '</div><div class="l">лучшая серия</div></div>';
@@ -799,7 +799,7 @@ function renderNewCh(){
     h += '<div class="gcard"><h3>1. С кем спорить?</h3>';
     if (!fr.items.length) h += '<div class="sub">Пока нет друзей — пригласи первого в профиле по ссылке 🔗</div>';
     for (var i = 0; i < fr.items.length; i++) {
-      h += '<div class="list-item tap" onclick="ncFriend(this,' + q(fr.items[i].id) + ')"><img class="ava" src="' + AVA_B + '"><div class="grow"><div class="name">' + esc(fr.items[i].name) + '</div><div class="sub">стрик ' + fr.items[i].streak + ' дн. 🔥</div></div></div>';
+      h += '<div class="list-item tap" onclick="ncFriend(this,' + q(fr.items[i].id) + ')"><img class="ava" src="' + (fr.items[i].ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(fr.items[i].name) + '</div><div class="sub">стрик ' + fr.items[i].streak + ' дн. 🔥</div></div></div>';
     }
     h += '</div>';
     h += '<div class="gcard"><h3>2. Шаблон или своё</h3><div class="segbtns">';
@@ -974,6 +974,6 @@ if (!INIT) {
   });
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f269714e7d9170',t:'MTc5ODE0NDcyOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f269714e7d9170',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f27c00ba7b9170',t:'MTc5ODE0NTQ5MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f27c00ba7b9170',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
