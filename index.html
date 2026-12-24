@@ -148,6 +148,44 @@ if (!INIT) {
   } catch (e2) {}
 }
 var S = { me: null, bot: '', route: 'home', param: null };
+var APP_SHORT = ""; // короткое имя мини-аппа в BotFather (синхронно с APP_SHORTNAME на сервере)
+var REP_OPEN = null;
+// параметр входа: startapp-ссылка (initData) или #хеш кнопки web_app из уведомления
+var START_PARAM = (function () {
+  try { if (tg.initDataUnsafe && tg.initDataUnsafe.start_param) return String(tg.initDataUnsafe.start_param); } catch (e0) {}
+  var m1 = (INIT || '').match(/(?:^|&)start_param=([^&]+)/);
+  if (m1) { try { return decodeURIComponent(m1[1]); } catch (e1) { return m1[1]; } }
+  var hh = (location.hash || '').replace(/^#/, '');
+  var parts = hh.split('&');
+  for (var i = 0; i < parts.length; i++) {
+    var t = parts[i];
+    if (t.indexOf('fr_') === 0 || t.indexOf('ch_') === 0 || t.indexOf('rep_') === 0 || t === 'sup' || t === 'adm') return t;
+  }
+  return null;
+})();
+function appStartLink(param) {
+  if (APP_SHORT) return 'https://t.me/' + S.bot + '/' + APP_SHORT + '?startapp=' + param;
+  return 'https://t.me/' + S.bot + '?start=' + param;
+}
+function applyStartParam() {
+  var p = START_PARAM;
+  if (!p) return false;
+  START_PARAM = null;
+  if (p.indexOf('fr_') === 0) {
+    var fid = p.slice(3);
+    render();
+    api('maFriendAdd', fid).then(function (r) {
+      if (r.ok) { toast(r.already ? 'Вы уже друзья 🤝' : 'Друг добавлен 🤝'); go('friend', fid); }
+      else toast(r.error || 'Не получилось добавить друга');
+    }).catch(fail);
+    return true;
+  }
+  if (p.indexOf('rep_') === 0) { REP_OPEN = p.slice(4); go('ch', REP_OPEN); return true; }
+  if (p.indexOf('ch_') === 0) { go('ch', p.slice(3)); return true; }
+  if (p === 'sup') { go('support'); return true; }
+  if (p === 'adm') { go('admin'); return true; }
+  return false;
+}
 
 function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function hap(){ try{ tg.HapticFeedback.impactOccurred('light'); }catch(e){} }
@@ -228,7 +266,9 @@ function renderHome(){
     h += '</div>';
     if (d.ci && !d.ci.doneToday) h += '<div class="gcard tap" style="text-align:center" onclick="doCheckin()"><b>🔥 Ежедневный чек-ин</b><div class="sub">Нажми на огонь внизу или сюда — серия подряд дней</div></div>';
     else if (d.ci && d.ci.doneToday) h += '<div class="gcard" style="text-align:center">✅ Чек-ин сегодня · серия: <b>' + d.ci.streak + ' дн.</b> 🔥</div>';
-    if (d.offers) h += '<div class="gcard" style="border-color:var(--fire2)" onclick="go(' + q('challenges') + ')"><b>📩 Тебя вызывают на слабо! · ' + d.offers + '</b></div>';
+    if (d.confirmList) for (var ci2 = 0; ci2 < d.confirmList.length; ci2++) { var cf = d.confirmList[ci2]; h += '<div class="gcard tap" style="border-color:var(--fire2)" onclick="go(' + q('ch') + ',' + q(cf.id) + ')"><b>📸 «' + esc(cf.title) + '» — отчёт ждёт проверки</b><div class="sub">' + esc(cf.from) + ' прислал отчёт · нажми, чтобы засчитать</div></div>'; }
+    if (d.offersList && d.offersList.length) { for (var oi = 0; oi < d.offersList.length; oi++) { var of = d.offersList[oi]; h += '<div class="gcard tap" style="border-color:var(--fire2)" onclick="go(' + q('ch') + ',' + q(of.id) + ')"><b>📩 Вызов от ' + esc(of.from) + '</b><div class="sub">«' + esc(of.title) + '» · нажми, чтобы принять</div></div>'; } }
+    else if (d.offers) h += '<div class="gcard" style="border-color:var(--fire2)" onclick="go(' + q('challenges') + ')"><b>📩 Тебя вызывают на слабо! · ' + d.offers + '</b></div>';
     h += '<div class="gcard"><div class="gcard-h"><div class="t">Привычки</div><div class="plusbtn" onclick="go(' + q('habits') + ')">+</div></div>';
     if (!d.habits.length) {
       h += '<div class="sub">Добавь привычку — и отмечай каждый день 🔥</div>';
@@ -394,6 +434,7 @@ function renderCh(id){
       h += '</div>';
     }
     view(h);
+    if (REP_OPEN === c.id) { REP_OPEN = null; setTimeout(function () { startReport(c.id); }, 350); }
   }).catch(fail);
 }
 
@@ -515,7 +556,7 @@ function renderProfile(){
 }
 function inviteFriend(){
   hap();
-  var link = 'https://t.me/' + S.bot + '?start=fr_' + S.me.id;
+  var link = appStartLink('fr_' + S.me.id);
   tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent('Давай спорить на привычки в «Огоньке» 🔥'));
 }
 function renderFriend(fid){
@@ -976,12 +1017,12 @@ if (!INIT) {
     if (!d.ok) { document.getElementById('app').innerHTML = '<div class="center"><div class="logo-load">🔥</div>' + esc(d.error || 'Ошибка входа') + '</div>'; return; }
     S.me = d.me;
     S.bot = d.bot || 'nashogonek_bot';
-    render();
+    if (!applyStartParam()) render();
   }).catch(function(e){
     document.getElementById('app').innerHTML = '<div class="center"><div class="logo-load">😢</div>Не удалось загрузиться. Попробуйте закрыть и открыть приложение.</div>';
   });
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f294ff6aa99170',t:'MTc5ODE0NjUxMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f294ff6aa99170',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f2a2b279149170',t:'MTc5ODE0NzA3NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f2a2b279149170',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
