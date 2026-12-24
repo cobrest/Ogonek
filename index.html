@@ -244,6 +244,7 @@ var ICON_PATHS = {
   x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
   clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/>',
   ban: '<circle cx="12" cy="12" r="9"/><line x1="5.5" y1="5.5" x2="18.5" y2="18.5"/>',
+  refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
   wrench: '<path d="M14.7 6.3a4.4 4.4 0 0 0-5.9 5.9L3 18l3 3 5.8-5.8a4.4 4.4 0 0 0 5.9-5.9l-2.9 2.9-2.4-.6-.6-2.4 2.9-2.9z"/>',
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   video: '<rect x="2" y="5" width="14" height="14" rx="2"/><polygon points="16 10 22 7 22 17 16 14"/>',
@@ -276,7 +277,7 @@ var ICON_PATHS = {
   lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'
 };
 var EMOJI_ICONS = {
-  '🔥': ['flame', ''], '✅': ['check', ''], '❌': ['x', ''], '⏳': ['clock', ''],
+  '🔥': ['flame', ''], '🔄': ['refresh', ''], '✅': ['check', ''], '❌': ['x', ''], '⏳': ['clock', ''],
   '🚫': ['ban', ''], '⛔': ['ban', ''], '🔧': ['wrench', ''], '📸': ['camera', ''],
   '🎬': ['video', ''], '📩': ['mail', ''], '📨': ['send', ''], '📥': ['download', ''],
   '➕': ['plus', ''], '🏆': ['trophy', ''], '🔗': ['link', ''], '💬': ['chat', ''],
@@ -984,7 +985,7 @@ function admExtLoad(){
     h += '<div class="card"><textarea class="input" id="bcText" maxlength="2000" placeholder="Текст рассылки всем игрокам (обычный текст)"></textarea><button class="btn sec" onclick="admBroadcast()">Отправить всем</button></div>';
     h += '<div class="section-title">🧹 Обслуживание</div>';
     h += '<div class="card"><div class="kbd"><button class="btn small sec" onclick="admWebhook()">🔗 Вебхук</button><button class="btn small sec" onclick="admCleanup()">🧹 Очистить вызовы</button><button class="btn small sec" onclick="admExport()">📥 Экспорт CSV</button></div><div id="admSvcOut" style="margin-top:8px"></div></div>';
-    box.innerHTML = h;
+    box.innerHTML = deEmoji(h);
   });
 }
 function admUser(){
@@ -994,15 +995,16 @@ function admUser(){
   api('maAdminUser', id).then(function(d){
     var box = document.getElementById('admUserBox');
     if (!box) return;
-    if (!d.ok) { box.innerHTML = '<div class="sub" style="margin-top:8px">' + esc(d.error) + '</div>'; return; }
+    if (!d.ok) { box.innerHTML = deEmoji('<div class="sub" style="margin-top:8px">' + esc(d.error) + '</div>'); return; }
     var h = '<div style="margin-top:10px"><b>' + esc(d.name) + '</b> <span class="sub">id ' + esc(d.id) + '</span>';
     h += '<div class="sub">🔥 стрик ' + d.streak + ' · лучший ' + d.best + ' · ✅' + d.okReports + ' ❌' + d.fails + '</div>';
     h += '<div class="sub">👥 друзей ' + d.friends + ' · 🎯 челленджей ' + d.chCount + ' (активных ' + d.chActive + ') · ✅ привычек ' + d.habits + '</div>';
     h += '<div class="sub">🏆 рейтинг: ' + (d.inLb ? 'да, «' + esc(d.nick) + '»' : 'нет') + ' · статус: ' + esc(d.status) + '</div>';
     if (d.banned) h += '<button class="btn small green" style="margin-top:6px" onclick="admUnban(' + q(d.id) + ')">✅ Разбанить</button>';
     else h += '<div class="segbtns" style="margin-top:8px"><button onclick="admBanId(' + q(d.id) + ',1)">⏳ 1 день</button><button onclick="admBanId(' + q(d.id) + ',3)">⏳ 3 дня</button><button onclick="admBanId(' + q(d.id) + ',7)">⏳ 7 дней</button><button onclick="admBanId(' + q(d.id) + ',0)">🚫 Навсегда</button></div>';
+    h += '<button class="btn small red" style="margin-top:8px" onclick="admReset(' + q(d.id) + ',' + q(d.name) + ')">🔄 Сбросить в нового игрока</button>';
     h += '</div>';
-    box.innerHTML = h;
+    box.innerHTML = deEmoji(h);
   }).catch(fail);
 }
 function admBanId(id, days){
@@ -1015,6 +1017,16 @@ function admBanId(id, days){
   };
   if (days === 0) tg.showConfirm('Забанить игрока навсегда?', function(ok){ if (ok) doIt(); });
   else doIt();
+}
+function admReset(id, name){
+  tg.showConfirm('Сбросить игрока «' + name + '» (id ' + id + ') в нового?\n\nУдалятся все челленджи с ним, привычки, чек-ин, рейтинг, друзья и бан. При следующем открытии приложения игрок увидит обучение.', function(ok){
+    if (!ok) return;
+    api('maAdminReset', id).then(function(d){
+      if (!d.ok) { toast(d.error); return; }
+      toast('✅ Игрок сброшен в нового');
+      admUser(); renderAdmin();
+    }).catch(fail);
+  });
 }
 function admUnban(id){
   api('maAdminUnban', id).then(function(d){
@@ -1047,7 +1059,7 @@ function admBroadcast(){
     }).catch(fail);
   });
 }
-function admSvcSet(html){ var o = document.getElementById('admSvcOut'); if (o) o.innerHTML = html; }
+function admSvcSet(html){ var o = document.getElementById('admSvcOut'); if (o) o.innerHTML = deEmoji(html); }
 function admWebhook(){
   api('maAdminWebhook').then(function(d){
     if (!d.ok) { admSvcSet('<div class="sub">' + esc(d.error) + '</div>'); return; }
@@ -1148,6 +1160,6 @@ if (!INIT) {
   });
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f300918f67dcac',t:'MTc5ODE1MDkxOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f300918f67dcac',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f309cded0adcac',t:'MTc5ODE1MTI5OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f309cded0adcac',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
