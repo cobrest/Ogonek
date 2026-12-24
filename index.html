@@ -107,9 +107,18 @@ h3{font-size:16px; margin-bottom:8px}
 .back{color:var(--amber); font-size:14px; margin-bottom:10px; display:inline-block}
 .section-title{font-size:13px; color:var(--amber); text-transform:uppercase; letter-spacing:1px; margin:18px 0 8px; font-weight:700}
 .kbd{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+
+.proofimg{width:100%;border-radius:12px;display:block;margin:8px 0}
+.segbtns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.segbtns button{flex:1;min-width:60px;padding:9px 4px;border-radius:10px;border:1px solid #333;background:#17171f;color:#cfcfdc;font-size:14px}
+.segbtns button.on{background:linear-gradient(135deg,#ff5e3a,#ffb03a);color:#fff;border-color:transparent;font-weight:700}
+textarea.input{height:84px;resize:vertical}
+@keyframes ciPop{0%{transform:scale(1)}40%{transform:scale(1.35) rotate(-4deg)}100%{transform:scale(1)}}
+.ci-pop{animation:ciPop .45s ease}
 </style>
 </head>
 <body>
+<input type="file" id="upInp" accept="image/*,video/*" style="display:none">
 <div id="app"><div class="center"><div class="logo-load">🔥</div>Загружаем «Огонёк»…</div></div>
 <div class="nav" id="nav" style="display:none"></div>
 <div id="toast"></div>
@@ -187,7 +196,7 @@ function drawNav(){
   for (var i = 0; i < NAV.length; i++) {
     var n = NAV[i];
     if (n.center) {
-      h += '<div class="nav-center"><div class="nav-flame" onclick="go(' + q(n.r) + ')">' + SVG[n.svg] + '</div></div>';
+      h += '<div class="nav-center"><div class="nav-flame" onclick="doCheckin()">' + SVG[n.svg] + '</div></div>';
     } else {
       h += '<div class="nav-it' + (S.route === n.r ? ' act' : '') + '" onclick="go(' + q(n.r) + ')"><span class="ico">' + SVG[n.svg] + '</span>' + n.t + '</div>';
     }
@@ -205,6 +214,7 @@ function renderHome(){
   api('maHome').then(function(d){
     if (!d.ok) { view('<div class="center"><div class="logo-load">🔥</div>' + esc(d.error || 'Ошибка') + '</div>'); return; }
     S.me = d.me;
+    S.ci = d.ci;
     var h = '';
     h += '<div class="header"><div class="logo"><span class="flameico">' + SVG.logoFlame + '</span><span class="txt">Огонёк</span></div>';
     h += '<div class="bell" onclick="go(' + q('challenges') + ')">' + SVG.bell + (d.offers ? '<span class="dot"></span>' : '') + '</div></div>';
@@ -213,6 +223,8 @@ function renderHome(){
     if (d.best) h += '<span class="chip fire">🏆 лучший ' + d.best + '</span>';
     if (d.place) h += '<span class="chip fire">#' + d.place + ' в лиге</span>';
     h += '</div>';
+    if (d.ci && !d.ci.doneToday) h += '<div class="gcard tap" style="text-align:center" onclick="doCheckin()"><b>🔥 Ежедневный чек-ин</b><div class="sub">Нажми на огонь внизу или сюда — серия подряд дней</div></div>';
+    else if (d.ci && d.ci.doneToday) h += '<div class="gcard" style="text-align:center">✅ Чек-ин сегодня · серия: <b>' + d.ci.streak + ' дн.</b> 🔥</div>';
     if (d.offers) h += '<div class="gcard" style="border-color:var(--fire2)" onclick="go(' + q('challenges') + ')"><b>📩 Тебя вызывают на слабо! · ' + d.offers + '</b></div>';
     h += '<div class="gcard"><div class="gcard-h"><div class="t">Привычки</div><div class="plusbtn" onclick="go(' + q('habits') + ')">+</div></div>';
     if (!d.habits.length) {
@@ -230,7 +242,7 @@ function renderHome(){
     h += '</div>';
     h += '<div class="gcard"><div class="gcard-h"><div class="t">Челленджи</div><div class="plusbtn" onclick="go(' + q('challenges') + ')">›</div></div>';
     if (!d.duel) {
-      h += '<div class="sub">Создай вызов другу в боте: «➕ Новый челлендж» 🎯</div>';
+      h += '<div class="sub">Вызови друга на слабо — прямо отсюда!</div><button class="btn" onclick="go(' + q('newch') + ')">➕ Новый челлендж</button>';
     } else {
       var du = d.duel;
       h += '<div class="duel" onclick="go(' + q('ch') + ',' + q(du.id) + ')"><div class="duel-title">' + esc(du.title) + '</div><div class="duel-row">';
@@ -238,7 +250,7 @@ function renderHome(){
       h += '<div class="vs">VS</div>';
       h += '<div class="duel-side"><img src="' + AVA_B + '"><div class="duel-name">' + esc(du.otherName) + '</div><div class="duel-streak">' + du.otherStreak + ' 🔥</div></div>';
       h += '</div></div>';
-      if (du.dueToday && !du.reportedToday) h += '<button class="btn" onclick="reportVia(' + q(du.id) + ')">📸 Отчитаться</button>';
+      if (du.dueToday && !du.reportedToday) h += '<button class="btn" onclick="startReport(' + q(du.id) + ')">📸 Отчитаться</button>';
       else if (du.reportedToday) h += '<div class="sub" style="text-align:center;margin-top:8px">✅ Отчёт за сегодня отправлен</div>';
       if (du.reworkToday) h += '<div class="sub" style="text-align:center;margin-top:6px;color:var(--amber)">🔧 Отчёт на исправлении' + (du.reworkComment ? ': ' + esc(du.reworkComment) : '') + '</div>';
     }
@@ -249,7 +261,7 @@ function renderHome(){
         var c = d.todo[j];
         h += '<div class="hrow"><div class="grow"><div class="hname">' + esc(c.title) + '</div>' +
              '<div class="hsub">' + (c.rework ? '🔧 на исправлении' : 'нужен отчёт') + '</div></div>' +
-             '<button class="btn small" onclick="reportVia(' + q(c.id) + ')">📸</button></div>';
+             '<button class="btn small" onclick="startReport(' + q(c.id) + ')">📸</button></div>';
       }
       h += '</div>';
     }
@@ -284,7 +296,8 @@ function renderChallenges(){
       else groups.done.push(c);
     }
     var h = '<h2>⚔️ Челленджи</h2>';
-    if (!d.items.length) h += '<div class="empty">Пока нет челленджей.<br>Создай вызов другу в боте: «➕ Новый челлендж»</div>';
+    h += '<button class="btn" onclick="go(' + q('newch') + ')">➕ Создать вызов</button>';
+    if (!d.items.length) h += '<div class="empty">Пока нет челленджей.<br><button class="btn" style="margin-top:10px" onclick="go(' + q('newch') + ')">➕ Создать вызов другу</button></div>';
     var k;
     for (k = 0; k < groups.offerMe.length; k++) {
       var o = groups.offerMe[k];
@@ -335,9 +348,20 @@ function renderCh(id){
     h += '<div class="vs">VS</div>';
     h += '<div class="duel-side"><img src="' + AVA_B + '"><div class="duel-name">' + (c.b === d.myId ? 'Ты' : esc(d.nameB)) + '</div><div class="duel-streak">' + d.stB.cur + ' 🔥</div><div class="sub">✅' + d.stB.ok + ' ❌' + d.stB.fail + '</div></div>';
     h += '</div></div></div>';
+    if (d.partnerPending) {
+      var pp = d.partnerPending;
+      h += '<div class="gcard"><b>📸 Отчёт напарника ждёт проверки</b>';
+      if (pp.thumb) h += '<img class="proofimg" src="' + pp.thumb + '">';
+      else h += '<div class="sub" style="margin-top:6px">Доказательство — в чате бота (или видео большое для загрузки)</div>';
+      h += '<div class="kbd"><button class="btn small green" onclick="chAct(' + q(c.id) + ',' + q('confirm') + ')">✅ Засчитать</button>';
+      h += '<button class="btn small red" onclick="rejOpen()">❌ Не засчитано</button></div>';
+      h += '<div id="rejBox" style="display:none;margin-top:8px"><textarea class="input" id="rejText" maxlength="500" placeholder="Что не так? Напарник сможет прислать исправленное фото до дедлайна"></textarea><button class="btn small" onclick="chRejSend(' + q(c.id) + ')">Отправить отказ</button> <button class="btn small ghost" onclick="rejClose()">Отмена</button></div>';
+      h += '</div>';
+    }
     if (d.reworkToday) h += '<div class="gcard"><b>🔧 Отчёт не принят</b>' + (d.reworkComment ? ': «' + esc(d.reworkComment) + '»' : '') + '<div class="sub">Исправь до ' + c.dl + ':00 — стрик не сгорит!</div></div>';
     if (c.status === 'active' && d.dueToday && !d.reportedToday) {
-      h += '<button class="btn" onclick="reportVia(' + q(c.id) + ')">📸 Отчитаться' + (d.reworkToday ? ' (исправленный)' : '') + '</button>';
+      h += '<button class="btn" onclick="startReport(' + q(c.id) + ')">📸 Отчитаться' + (d.reworkToday ? ' (исправленный)' : '') + '</button>';
+      h += '<div style="text-align:center;margin-top:6px"><span class="sub tap" onclick="reportVia(' + q(c.id) + ')">🎬 Видео больше 8 МБ — через бот</span></div>';
     } else if (c.status === 'active' && d.reportedToday) {
       h += '<div class="card" style="text-align:center">✅ Отчёт за сегодня отправлен</div>';
     }
@@ -465,6 +489,7 @@ function renderProfile(){
     h += '<div class="stat"><div class="v">' + d.best + '</div><div class="l">лучшая серия</div></div>';
     h += '<div class="stat"><div class="v">' + d.okReports + '</div><div class="l">отчётов ✅</div></div>';
     h += '<div class="stat"><div class="v">' + d.fails + '</div><div class="l">пропусков ❌</div></div>';
+    h += '<div class="stat"><div class="v">' + (d.ci ? d.ci.streak : 0) + '</div><div class="l">чек-ин 🔥</div></div>';
     h += '</div></div>';
     h += '<div class="section-title">👥 Друзья</div>';
     if (!fr.items.length) h += '<div class="empty">Пока нет друзей — пригласи первого!</div>';
@@ -474,6 +499,7 @@ function renderProfile(){
     }
     h += '<div class="gcard"><h3>🔗 Пригласить друга</h3><div class="sub">Отправь другу ссылку — и станете напарниками</div>';
     h += '<button class="btn" onclick="inviteFriend()">📨 Поделиться ссылкой</button></div>';
+    h += '<div class="card tap" onclick="go(' + q('help') + ')">❓ <b>Как играть</b><div class="sub">Правила, отчёты и чек-ин</div></div>';
     h += '<div class="card tap" onclick="go(' + q('support') + ')">💬 <b>Написать админу</b><div class="sub">Вопрос или проблема — ответ придёт в бот</div></div>';
     if (d.me.isAdmin) h += '<div class="gcard" onclick="go(' + q('admin') + ')"><b>⚙️ Админка</b><div class="sub">Статистика, жалобы, переписка</div></div>';
     view(h);
@@ -574,7 +600,9 @@ function renderAdmin(){
       var t = th.items[j];
       h += '<div class="list-item tap" onclick="go(' + q('admThread') + ',' + q(t.uid) + ')"><div class="ava-txt">' + esc(t.name.charAt(0)) + '</div><div class="grow"><div class="name">' + esc(t.name) + (t.unread ? ' <span class="badge">' + t.unread + '</span>' : '') + '</div><div class="sub">' + esc(String(t.last).slice(0, 40)) + '</div></div><div style="color:var(--hint)">›</div></div>';
     }
+    h += '<div id="admExt"></div>';
     view(h);
+    admExtLoad();
   }).catch(fail);
 }
 function admResolve(idx, action, days){
@@ -613,6 +641,305 @@ function admReply(target){
   }).catch(fail);
 }
 
+/* ---------- ежедневный чек-ин ---------- */
+function doCheckin(){
+  hap();
+  api('maCheckin').then(function(d){
+    if (!d.ok) { toast(d.error); return; }
+    S.ci = d.ci;
+    var fl = document.querySelector('.nav-flame');
+    if (fl) { fl.classList.remove('ci-pop'); void fl.offsetWidth; fl.classList.add('ci-pop'); }
+    if (d.already) toast('✅ Чек-ин уже сделан сегодня · серия: ' + d.ci.streak + ' дн. 🔥');
+    else {
+      var extra = '';
+      if (d.ci.streak === 7) extra = ' 🏅 Неделя огня!';
+      else if (d.ci.streak === 30) extra = ' 👑 30 дней подряд!';
+      else if (d.ci.streak === 100) extra = ' 🏆 100 дней!';
+      toast('🔥 Чек-ин засчитан! Серия: ' + d.ci.streak + ' дн.' + extra);
+    }
+    if (S.route === 'home') renderHome();
+    else if (S.route === 'profile') renderProfile();
+  }).catch(fail);
+}
+
+/* ---------- загрузка отчёта (фото/видео) ---------- */
+var UP = { ch: null };
+function startReport(chId){
+  hap();
+  UP.ch = chId;
+  var inp = document.getElementById('upInp');
+  if (!inp) return;
+  inp.value = '';
+  inp.click();
+}
+function onUpFile(file){
+  if (!file || !UP.ch) return;
+  var chId = UP.ch;
+  var isVideo = file.type.indexOf('video') === 0;
+  if (isVideo && file.size > 8 * 1024 * 1024) { toast('Видео больше 8 МБ — отправь через бот (ссылка под кнопкой) 📱'); return; }
+  toast('⏳ Загружаем отчёт…');
+  var done = function(b64){
+    var url = API_URL + '?up=1&ch=' + encodeURIComponent(chId) + '&kind=' + (isVideo ? 'video' : 'photo') + '&mime=' + encodeURIComponent(file.type || '') + '&init=' + encodeURIComponent(INIT);
+    fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: b64 })
+      .then(function(){ pollReport(chId, 0); })
+      .catch(function(){ pollReport(chId, 0); });
+  };
+  if (!isVideo) {
+    var img = new Image();
+    var urlObj = URL.createObjectURL(file);
+    img.onload = function(){
+      var max = 1280;
+      var w = img.naturalWidth, hgt = img.naturalHeight;
+      var scale = Math.min(1, max / Math.max(w, hgt));
+      var cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * scale));
+      cv.height = Math.max(1, Math.round(hgt * scale));
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(urlObj);
+      done(cv.toDataURL('image/jpeg', 0.82).split(',')[1]);
+    };
+    img.onerror = function(){ toast('Не удалось прочитать фото 😢'); };
+    img.src = urlObj;
+  } else {
+    var rd = new FileReader();
+    rd.onload = function(){ done(String(rd.result).split(',')[1]); };
+    rd.readAsDataURL(file);
+  }
+}
+function pollReport(chId, tries){
+  api('maChallenge', chId).then(function(d){
+    if (d.ok && d.reportedToday) {
+      toast('📸 Отчёт отправлен! Ждём подтверждения 🔥');
+      if (S.route === 'ch') renderCh(chId);
+      else renderHome();
+      return;
+    }
+    if (tries < 14) setTimeout(function(){ pollReport(chId, tries + 1); }, 2500);
+    else toast('⏰ Загрузка не подтвердилась. Проверь ленту отчётов или отправь через бот 📱');
+  }).catch(function(){
+    if (tries < 14) setTimeout(function(){ pollReport(chId, tries + 1); }, 2500);
+  });
+}
+document.addEventListener('DOMContentLoaded', function(){
+  var inp = document.getElementById('upInp');
+  if (inp) inp.addEventListener('change', function(){ var f = this.files && this.files[0]; if (f) onUpFile(f); });
+});
+
+/* ---------- подтверждение/отказ отчёта напарника ---------- */
+function rejOpen(){ hap(); var b = document.getElementById('rejBox'); if (b) b.style.display = 'block'; }
+function rejClose(){ var b = document.getElementById('rejBox'); if (b) b.style.display = 'none'; }
+function chRejSend(id){
+  var el = document.getElementById('rejText');
+  var v = el ? el.value : '';
+  hap();
+  api('maChAction', id, 'reject', v).then(function(d){
+    if (!d.ok) { toast(d.error); return; }
+    toast('❌ Отчёт отклонён');
+    renderCh(id);
+  }).catch(fail);
+}
+
+/* ---------- создание челленджа ---------- */
+var NC = { friend: null, freq: 1, days: 30, dl: 23 };
+function ncSeg(field, vals, labels, cur){
+  var h = '';
+  for (var i = 0; i < vals.length; i++) {
+    h += '<button class="' + (vals[i] === cur ? 'on' : '') + '" data-f="' + field + '" data-v="' + vals[i] + '" onclick="ncPick(this)">' + labels[i] + '</button>';
+  }
+  return h;
+}
+function ncPick(btn){
+  hap();
+  NC[btn.getAttribute('data-f')] = Number(btn.getAttribute('data-v'));
+  var sibs = btn.parentNode.querySelectorAll('button');
+  for (var i = 0; i < sibs.length; i++) sibs[i].className = (sibs[i] === btn ? 'on' : '');
+}
+function ncFriend(el, id){
+  hap();
+  NC.friend = id;
+  var items = el.parentNode.querySelectorAll('.list-item');
+  for (var i = 0; i < items.length; i++) items[i].style.borderColor = '';
+  el.style.borderColor = 'var(--fire2)';
+}
+function ncTpl(freq, days, dl, title){
+  hap();
+  NC.freq = freq; NC.days = days; NC.dl = dl;
+  var inp = document.getElementById('ncTitle');
+  if (inp) inp.value = title;
+  syncSeg('ncFreq', NC.freq); syncSeg('ncDays', NC.days); syncSeg('ncDl', NC.dl);
+}
+function syncSeg(id, val){
+  var box = document.getElementById(id);
+  if (!box) return;
+  var bs = box.querySelectorAll('button');
+  for (var i = 0; i < bs.length; i++) bs[i].className = (Number(bs[i].getAttribute('data-v')) === val ? 'on' : '');
+}
+function ncSubmit(){
+  var inp = document.getElementById('ncTitle');
+  var title = inp ? inp.value.trim() : '';
+  if (!NC.friend) { toast('Выбери друга сначала 👥'); return; }
+  if (title.length < 2) { toast('Напиши название — от 2 символов'); return; }
+  hap();
+  api('maChCreate', NC.friend, title, NC.freq, NC.days, NC.dl).then(function(d){
+    if (!d.ok) { toast(d.error); return; }
+    toast('📩 Вызов отправлен другу!');
+    go('challenges');
+  }).catch(fail);
+}
+function renderNewCh(){
+  loading();
+  Promise.all([api('maFriends'), api('maTemplates')]).then(function(res){
+    var fr = res[0], tp = res[1];
+    if (!fr.ok) { view('<div class="center">' + esc(fr.error) + '</div>'); return; }
+    NC = { friend: null, freq: 1, days: 30, dl: 23 };
+    var h = '<span class="back" onclick="go(' + q('challenges') + ')">‹ Назад</span><h2>➕ Новый челлендж</h2>';
+    h += '<div class="gcard"><h3>1. С кем спорить?</h3>';
+    if (!fr.items.length) h += '<div class="sub">Пока нет друзей — пригласи первого в профиле по ссылке 🔗</div>';
+    for (var i = 0; i < fr.items.length; i++) {
+      h += '<div class="list-item tap" onclick="ncFriend(this,' + q(fr.items[i].id) + ')"><img class="ava" src="' + AVA_B + '"><div class="grow"><div class="name">' + esc(fr.items[i].name) + '</div><div class="sub">стрик ' + fr.items[i].streak + ' дн. 🔥</div></div></div>';
+    }
+    h += '</div>';
+    h += '<div class="gcard"><h3>2. Шаблон или своё</h3><div class="segbtns">';
+    var tpls = (tp && tp.items) || [];
+    for (var j = 0; j < tpls.length; j++) {
+      var t = tpls[j];
+      h += '<button onclick="ncTpl(' + t.freq + ',' + t.days + ',' + t.dl + ',' + q(t.emoji + ' ' + t.title) + ')">' + esc(t.emoji) + ' ' + esc(t.title) + '</button>';
+    }
+    h += '</div><input class="input" id="ncTitle" maxlength="60" placeholder="Или своё: например, Планка каждый день"></div>';
+    h += '<div class="gcard"><h3>3. Как часто отчитываться?</h3><div class="segbtns" id="ncFreq">' + ncSeg('freq', [1,2,3,7], ['Каждый день','Раз в 2 дня','Раз в 3 дня','Раз в неделю'], NC.freq) + '</div>';
+    h += '<h3>4. На сколько дней?</h3><div class="segbtns" id="ncDays">' + ncSeg('days', [7,14,21,30,60,90], ['7','14','21','30','60','90'], NC.days) + '</div>';
+    h += '<h3>5. Дедлайн (час отчёта)</h3><div class="segbtns" id="ncDl">' + ncSeg('dl', [12,18,20,21,23], ['12:00','18:00','20:00','21:00','23:00'], NC.dl) + '</div></div>';
+    h += '<button class="btn" onclick="ncSubmit()">📩 Отправить вызов</button>';
+    view(h);
+  }).catch(fail);
+}
+
+/* ---------- помощь ---------- */
+function renderHelp(){
+  loading();
+  api('maHelp').then(function(d){
+    if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
+    view('<h2>❓ Как играть</h2><div class="card" style="white-space:pre-line;line-height:1.55">' + esc(d.text) + '</div>');
+  }).catch(fail);
+}
+
+/* ---------- админка: расширенные разделы ---------- */
+function admExtLoad(){
+  var box = document.getElementById('admExt');
+  if (!box) return;
+  Promise.all([
+    api('maAdminBanList').catch(function(){ return { ok: false }; }),
+    api('maAdminChallenges').catch(function(){ return { ok: false }; })
+  ]).then(function(res){
+    var bl = res[0], chs = res[1];
+    var h = '<div class="section-title">👤 Игрок по ID</div>';
+    h += '<div class="card"><input class="input" id="admUid" inputmode="numeric" placeholder="Telegram ID игрока"><button class="btn sec" onclick="admUser()">Показать игрока</button><div id="admUserBox"></div></div>';
+    h += '<div class="section-title">🚫 Забаненные</div>';
+    if (bl.ok && bl.items.length) {
+      for (var i = 0; i < bl.items.length; i++) {
+        var b = bl.items[i];
+        h += '<div class="card"><b>' + esc(b.name) + '</b> <span class="sub">(' + esc(b.id) + ')</span><div class="sub">' + (b.until ? '⏳ до ' + esc(b.untilFmt) : '⛔ навсегда') + (b.reason ? ' · ' + esc(b.reason) : '') + '</div><button class="btn small green" onclick="admUnban(' + q(b.id) + ')">✅ Разбанить</button></div>';
+      }
+    } else h += '<div class="empty">Пусто — все молодцы 🎉</div>';
+    h += '<div class="section-title">🎯 Все челленджи</div>';
+    if (chs.ok && chs.items.length) {
+      for (var j = 0; j < chs.items.length; j++) {
+        var c = chs.items[j];
+        h += '<div class="card"><div class="name">' + esc(c.title) + '</div><div class="sub">' + esc(c.aName) + ' × ' + esc(c.bName) + ' · ' + esc(c.status) + '</div>';
+        if (c.status === 'active' || c.status === 'offer') h += '<button class="btn small red" onclick="admChStop(' + q(c.id) + ')">⛔ Остановить</button>';
+        h += '</div>';
+      }
+    } else h += '<div class="empty">Нет челленджей</div>';
+    h += '<div class="section-title">📢 Рассылка</div>';
+    h += '<div class="card"><textarea class="input" id="bcText" maxlength="2000" placeholder="Текст рассылки всем игрокам (обычный текст)"></textarea><button class="btn sec" onclick="admBroadcast()">Отправить всем</button></div>';
+    h += '<div class="section-title">🧹 Обслуживание</div>';
+    h += '<div class="card"><div class="kbd"><button class="btn small sec" onclick="admWebhook()">🔗 Вебхук</button><button class="btn small sec" onclick="admCleanup()">🧹 Очистить вызовы</button><button class="btn small sec" onclick="admExport()">📥 Экспорт CSV</button></div><div id="admSvcOut" style="margin-top:8px"></div></div>';
+    box.innerHTML = h;
+  });
+}
+function admUser(){
+  var inp = document.getElementById('admUid');
+  var id = inp ? inp.value.trim() : '';
+  if (!id) { toast('Введи ID игрока'); return; }
+  api('maAdminUser', id).then(function(d){
+    var box = document.getElementById('admUserBox');
+    if (!box) return;
+    if (!d.ok) { box.innerHTML = '<div class="sub" style="margin-top:8px">' + esc(d.error) + '</div>'; return; }
+    var h = '<div style="margin-top:10px"><b>' + esc(d.name) + '</b> <span class="sub">id ' + esc(d.id) + '</span>';
+    h += '<div class="sub">🔥 стрик ' + d.streak + ' · лучший ' + d.best + ' · ✅' + d.okReports + ' ❌' + d.fails + '</div>';
+    h += '<div class="sub">👥 друзей ' + d.friends + ' · 🎯 челленджей ' + d.chCount + ' (активных ' + d.chActive + ') · ✅ привычек ' + d.habits + '</div>';
+    h += '<div class="sub">🏆 рейтинг: ' + (d.inLb ? 'да, «' + esc(d.nick) + '»' : 'нет') + ' · статус: ' + esc(d.status) + '</div>';
+    if (d.banned) h += '<button class="btn small green" style="margin-top:6px" onclick="admUnban(' + q(d.id) + ')">✅ Разбанить</button>';
+    else h += '<div class="segbtns" style="margin-top:8px"><button onclick="admBanId(' + q(d.id) + ',1)">⏳ 1 день</button><button onclick="admBanId(' + q(d.id) + ',3)">⏳ 3 дня</button><button onclick="admBanId(' + q(d.id) + ',7)">⏳ 7 дней</button><button onclick="admBanId(' + q(d.id) + ',0)">🚫 Навсегда</button></div>';
+    h += '</div>';
+    box.innerHTML = h;
+  }).catch(fail);
+}
+function admBanId(id, days){
+  var doIt = function(){
+    api('maAdminBanSet', id, days).then(function(d){
+      if (!d.ok) { toast(d.error); return; }
+      toast('🚫 Бан применён');
+      admUser(); renderAdmin();
+    }).catch(fail);
+  };
+  if (days === 0) tg.showConfirm('Забанить игрока навсегда?', function(ok){ if (ok) doIt(); });
+  else doIt();
+}
+function admUnban(id){
+  api('maAdminUnban', id).then(function(d){
+    if (!d.ok) { toast(d.error); return; }
+    toast('✅ Игрок разбанен');
+    renderAdmin();
+  }).catch(fail);
+}
+function admChStop(id){
+  tg.showConfirm('Остановить челлендж? Оба игрока получат уведомление.', function(ok){
+    if (!ok) return;
+    api('maAdminChStop', id).then(function(d){
+      if (!d.ok) { toast(d.error); return; }
+      toast('⛔ Челлендж остановлен');
+      renderAdmin();
+    }).catch(fail);
+  });
+}
+function admBroadcast(){
+  var el = document.getElementById('bcText');
+  var v = el ? el.value.trim() : '';
+  if (v.length < 2) { toast('Напиши текст рассылки'); return; }
+  tg.showConfirm('Отправить этот текст всем игрокам?', function(ok){
+    if (!ok) return;
+    api('maAdminBroadcast', v).then(function(d){
+      if (!d.ok) { toast(d.error); return; }
+      toast('📢 Отправлено: ' + d.sent + ' из ' + d.total);
+      var t = document.getElementById('bcText');
+      if (t) t.value = '';
+    }).catch(fail);
+  });
+}
+function admSvcSet(html){ var o = document.getElementById('admSvcOut'); if (o) o.innerHTML = html; }
+function admWebhook(){
+  api('maAdminWebhook').then(function(d){
+    if (!d.ok) { admSvcSet('<div class="sub">' + esc(d.error) + '</div>'); return; }
+    admSvcSet('<div class="sub">🔗 ' + esc(d.url || 'не установлен!') + '<br>⏳ ожидают доставки: ' + d.pending + '<br>⚠️ последняя ошибка: ' + esc(d.lastError || 'нет') + '</div>');
+  }).catch(fail);
+}
+function admCleanup(){
+  api('maAdminCleanup').then(function(d){
+    if (!d.ok) { admSvcSet('<div class="sub">' + esc(d.error) + '</div>'); return; }
+    admSvcSet('<div class="sub">🧹 Очищено устаревших вызовов: <b>' + d.n + '</b> (старше 7 дней)</div>');
+  }).catch(fail);
+}
+function admExport(){
+  api('maAdminExport').then(function(d){
+    if (!d.ok) { admSvcSet('<div class="sub">' + esc(d.error) + '</div>'); return; }
+    admSvcSet('<textarea class="input" readonly onclick="this.select()" style="height:150px">' + esc(d.data) + '</textarea><div class="sub">CSV: id,name,joined,seen,banned — тапни по тексту, чтобы скопировать</div>');
+  }).catch(fail);
+}
+
 /* ---------- роутер ---------- */
 function render(){
   if (!S.me && S.route !== 'home') { S.route = 'home'; }
@@ -626,6 +953,8 @@ function render(){
   else if (S.route === 'support') renderSupport();
   else if (S.route === 'admin') renderAdmin();
   else if (S.route === 'admThread') renderAdmThread(S.param);
+  else if (S.route === 'newch') renderNewCh();
+  else if (S.route === 'help') renderHelp();
   else renderHome();
 }
 
@@ -645,6 +974,6 @@ if (!INIT) {
   });
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f23e61fc979170',t:'MTc5ODE0Mjk2Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f23e61fc979170',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f269714e7d9170',t:'MTc5ODE0NDcyOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f269714e7d9170',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
