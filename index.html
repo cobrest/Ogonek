@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <title>Огонёк</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2a124f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Огонёк">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
@@ -24,6 +31,33 @@ body{background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMac
 .bell{position:relative; width:40px; height:40px; border-radius:12px; background:var(--card2); display:flex; align-items:center; justify-content:center; font-size:18px}
 .bell .dot{position:absolute; top:8px; right:9px; width:8px; height:8px; border-radius:50%; background:var(--red); box-shadow:0 0 6px var(--red)}
 .hero{display:flex; align-items:center; justify-content:center; gap:6px; padding:6px 0 14px}
+.hero{position:relative}
+.mascot{transition:filter .6s ease}
+.mood-sleepy{filter:grayscale(.5) brightness(.72)}
+.mood-proud{animation:mascotBounce 1.8s ease-in-out infinite}
+.mood-happy{animation:mascotBob 3.2s ease-in-out infinite}
+@keyframes mascotBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.035)}}
+@keyframes mascotBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.mascot-say{position:absolute;top:0;left:4px;background:#fff;color:#191919;font-size:13px;line-height:1.25;padding:8px 12px;border-radius:16px;max-width:230px;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:3}
+.hero2{display:flex;align-items:center;gap:12px;padding:4px 2px 14px}
+.hero2 img{width:104px;height:104px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 0 22px rgba(255,120,0,.45));animation:float 3s ease-in-out infinite}
+.hero2 img.mood-proud{animation:mascotBounce 1.8s ease-in-out infinite}
+.hero2 img.mood-happy{animation:mascotBob 3.2s ease-in-out infinite}
+.hero2 img.mood-sleepy{filter:grayscale(.5) brightness(.72)}
+.hero2-mid{flex:1;min-width:0}
+.hero2-say{background:#fff;color:#191919;font-size:13px;line-height:1.3;padding:9px 12px;border-radius:16px 16px 16px 6px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.hero2-sub{font-size:12px;color:var(--hint);margin-top:6px}
+.streakbox2{text-align:center;flex-shrink:0}
+.streaknum2{font-size:52px;font-weight:900;line-height:1;background:linear-gradient(180deg,#ffd23e,#ff7a1a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(255,140,0,.5))}
+.streaklabel2{font-size:13px;font-weight:800;color:var(--amber);letter-spacing:2px;margin-top:2px}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 2px;cursor:pointer}
+.prow+.prow{border-top:1px solid rgba(255,255,255,.07)}
+.prow .grow{flex:1;min-width:0}
+.pico{font-size:22px;flex-shrink:0}
+.pbar{height:6px;border-radius:99px;background:rgba(255,255,255,.12);margin-top:6px}
+.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb03a,#ff5e3a)}
+.chev{color:var(--hint);font-size:18px;flex-shrink:0}
+.hrow.tap{cursor:pointer}
 .hero img{width:150px; height:150px; object-fit:contain; filter:drop-shadow(0 0 26px rgba(255,120,0,.45)); animation:float 3s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .streakbox{text-align:center}
@@ -371,69 +405,86 @@ function view(html){ document.getElementById('app').innerHTML = deEmoji(html); d
 function loading(){ document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">🔥</div>Загрузка…</div>'); }
 
 /* ---------- главная ---------- */
+function toggleQuests(){
+  var el = document.getElementById('questDetail');
+  if (!el) return;
+  el.style.display = (el.style.display === 'none') ? 'block' : 'none';
+}
+
+function moodOf(d){ if (d && d.mood) return d.mood; var st = (d && d.ci && d.ci.streak) || 0; if (st >= 7) return 'proud'; if (d && d.ci && d.ci.doneToday) return 'happy'; return 'idle'; }
+function moodPhrase(mood, d){
+  var M = {
+    proud: ['Серия {n} дней! Ты вообще огонь 🔥', 'Неделя огня — это сильно 💪', 'Чемпионский стрик, так держать 🏆'],
+    happy: ['Всё успел сегодня. Красава 😎', 'Чек-ин есть — день удался', 'Отдыхай, ты заработал 🔥'],
+    idle: ['Отметься сегодня, чтобы серия не сгорела 🔥', 'Я тут, жду твоей отметки', 'Один клик — и серия жива'],
+    sleepy: ['Давно не виделись… я соскучился 🥺', 'Серия уснула, но всё можно вернуть', 'Заждался тебя — загляни отметить']
+  };
+  var arr = M[mood] || M.idle;
+  var n = (d && d.ci && d.ci.streak) || 0;
+  return arr[Math.floor(Math.random() * arr.length)].split('{n}').join(n);
+}
 function renderHome(){
   loading();
   api('maHome').then(function(d){
     if (!d.ok) { view('<div class="center"><div class="logo-load">🔥</div>' + esc(d.error || 'Ошибка') + '</div>'); return; }
     S.me = d.me;
     S.ci = d.ci;
+    var mood = moodOf(d);
     var h = '';
     h += '<div class="header"><div class="logo"><span class="flameico">' + SVG.logoFlame + '</span><span class="txt">Огонёк</span></div>';
     h += '<div class="bell" onclick="go(' + q('challenges') + ')">' + SVG.bell + (d.offers ? '<span class="dot"></span>' : '') + '</div></div>';
-    h += '<div class="hero" data-tour="hero"><img src="' + MASCOT + '" onclick="mascotTap(this)" style="cursor:pointer"><div class="streakbox"><div class="streaknum">' + d.streak + '</div><div class="streaklabel">СТРИК</div></div></div>';
-    h += '<div class="herochips"><span class="chip">👋 ' + esc(d.me.name) + '</span>';
-    if (d.best) h += '<span class="chip fire">🏆 лучший ' + d.best + '</span>';
-    if (d.place) h += '<span class="chip fire">#' + d.place + ' в лиге</span>';
+    var heroSub = '';
+    if (d.place) heroSub += '#' + d.place + ' в лиге';
+    if (d.best) heroSub += (heroSub ? ' · ' : '') + 'лучший стрик ' + d.best;
+    h += '<div class="hero2" data-tour="hero"><img src="' + MASCOT + '" class="mascot mood-' + mood + '" onclick="mascotTap(this)" style="cursor:pointer"><div class="hero2-mid"><div class="hero2-say">' + moodPhrase(mood, d) + '</div>' + (heroSub ? '<div class="hero2-sub">' + heroSub + '</div>' : '') + '</div><div class="streakbox2"><div class="streaknum2">' + d.streak + '</div><div class="streaklabel2">СТРИК</div></div></div>';
+    var conf = d.confirmList || [];
+    var offs = d.offersList || [];
+    var todo = d.todo || [];
+    var ciDone = !!(d.ci && d.ci.doneToday);
+    var prim = '';
+    var ctaTxt = '', ctaFn = '';
+    if (conf.length) { prim = 'conf'; ctaTxt = '📸 Засчитай отчёт: ' + esc(conf[0].from); ctaFn = "go('ch'," + q(conf[0].id) + ")"; }
+    else if (offs.length) { prim = 'off'; ctaTxt = '📩 Принять вызов от ' + esc(offs[0].from); ctaFn = "go('ch'," + q(offs[0].id) + ")"; }
+    else if (!ciDone) { prim = 'ci'; ctaTxt = '🔥 Отметиться сегодня'; ctaFn = 'doCheckin()'; }
+    else if (todo.length) { prim = 'todo'; ctaTxt = (todo[0].rework ? '🔧 Исправь отчёт: ' : '📸 Отчитаться: ') + esc(todo[0].title); ctaFn = 'startReport(' + q(todo[0].id) + ')'; }
+    else { prim = 'new'; ctaTxt = '⚔️ Новый челлендж'; ctaFn = "go('newch')"; }
+    h += '<div class="gcard" data-tour="today"><div class="gcard-h"><div class="t">Сегодня</div>' + (ciDone ? '<div class="sub">чек-ин ✅</div>' : ((d.ci && d.ci.freezeAvail) ? '<div class="sub">🧊 заморозка доступна</div>' : '')) + '</div>';
+    h += '<button class="btn" style="font-size:16px;padding:14px" onclick="' + ctaFn + '">' + ctaTxt + '</button>';
+    var ri;
+    for (ri = (prim === 'conf' ? 1 : 0); ri < conf.length; ri++) h += '<div class="hrow tap" style="margin-top:8px" onclick="go(' + q('ch') + ',' + q(conf[ri].id) + ')"><div class="grow"><div class="hname">📸 «' + esc(conf[ri].title) + '»</div><div class="hsub">' + esc(conf[ri].from) + ' ждёт подтверждения</div></div><div class="chev">›</div></div>';
+    for (ri = (prim === 'off' ? 1 : 0); ri < offs.length; ri++) h += '<div class="hrow tap" style="margin-top:8px" onclick="go(' + q('ch') + ',' + q(offs[ri].id) + ')"><div class="grow"><div class="hname">📩 Вызов от ' + esc(offs[ri].from) + '</div><div class="hsub">«' + esc(offs[ri].title) + '»</div></div><div class="chev">›</div></div>';
+    if (!offs.length && d.offers) h += '<div class="hrow tap" style="margin-top:8px" onclick="go(' + q('challenges') + ')"><div class="grow"><div class="hname">📩 Тебя вызывают на слабо! · ' + d.offers + '</div></div><div class="chev">›</div></div>';
+    if (!ciDone && prim !== 'ci') h += '<div class="hrow tap" style="margin-top:8px" onclick="doCheckin()"><div class="grow"><div class="hname">🔥 Чек-ин сегодня</div><div class="hsub">серия: ' + ((d.ci && d.ci.streak) || 0) + ' дн.' + ((d.ci && d.ci.freezeAvail) ? ' · 🧊 заморозка доступна' : '') + '</div></div><div class="chev">›</div></div>';
+    if (ciDone) h += '<div class="hrow" style="margin-top:8px"><div class="grow"><div class="hname">✅ Чек-ин сделан</div><div class="hsub">серия: ' + d.ci.streak + ' дн. 🔥</div></div></div>';
+    for (ri = (prim === 'todo' ? 1 : 0); ri < todo.length; ri++) h += '<div class="hrow" style="margin-top:8px"><div class="grow"><div class="hname">' + esc(todo[ri].title) + '</div><div class="hsub">' + (todo[ri].rework ? '🔧 на исправлении' : 'нужен отчёт') + '</div></div><button class="btn small" onclick="startReport(' + q(todo[ri].id) + ')">📸</button></div>';
     h += '</div>';
-    if (d.ci && !d.ci.doneToday) h += '<div class="gcard tap" data-tour="checkin" style="text-align:center" onclick="doCheckin()"><b>🔥 Ежедневный чек-ин</b><div class="sub">Нажми на огонь внизу или сюда — серия подряд дней' + (d.ci && d.ci.freezeAvail ? ' · 🧊 заморозка доступна' : '') + '</div></div>';
-    else if (d.ci && d.ci.doneToday) h += '<div class="gcard" style="text-align:center">✅ Чек-ин сегодня · серия: <b>' + d.ci.streak + ' дн.</b> 🔥</div>';
-    if (d.quests && d.quests.length) {
-    h += '<div class="gcard"><b>🎯 Квесты недели</b>';
-    d.quests.forEach(function(q){ var pct = Math.min(100, Math.round(100 * q.prog / q.goal)); h += '<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + (q.done ? '✅ ' : '') + q.title + '</span><span class="sub">' + q.prog + '/' + q.goal + ' · +' + q.reward + ' exp</span></div><div style="height:8px;border-radius:99px;background:rgba(255,255,255,.12);margin-top:4px"><i style="display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb03a,#ff5e3a);width:' + pct + '%"></i></div></div>'; });
-    h += '</div>';
-  }
-    if (d.confirmList) for (var ci2 = 0; ci2 < d.confirmList.length; ci2++) { var cf = d.confirmList[ci2]; h += '<div class="gcard tap" style="border-color:var(--fire2)" onclick="go(' + q('ch') + ',' + q(cf.id) + ')"><b>📸 «' + esc(cf.title) + '» — отчёт ждёт проверки</b><div class="sub">' + esc(cf.from) + ' прислал отчёт · нажми, чтобы засчитать</div></div>'; }
-    if (d.offersList && d.offersList.length) { for (var oi = 0; oi < d.offersList.length; oi++) { var of = d.offersList[oi]; h += '<div class="gcard tap" style="border-color:var(--fire2)" onclick="go(' + q('ch') + ',' + q(of.id) + ')"><b>📩 Вызов от ' + esc(of.from) + '</b><div class="sub">«' + esc(of.title) + '» · нажми, чтобы принять</div></div>'; } }
-    else if (d.offers) h += '<div class="gcard" style="border-color:var(--fire2)" onclick="go(' + q('challenges') + ')"><b>📩 Тебя вызывают на слабо! · ' + d.offers + '</b></div>';
-    h += '<div class="gcard" data-tour="habits-card"><div class="gcard-h"><div class="t">Привычки</div><div class="plusbtn" onclick="go(' + q('habits') + ')">+</div></div>';
-    if (!d.habits.length) {
-      h += '<div class="sub">Добавь привычку — и отмечай каждый день 🔥</div>';
-    } else {
-      for (var i = 0; i < d.habits.length && i < 4; i++) {
-        var hb = d.habits[i];
-        h += '<div class="hrow"><div class="grow"><div class="hname">' + esc(hb.title) + '</div>' +
-             (hb.streak ? '<div class="hsub">' + hb.streak + ' дн. 🔥</div>' : '') + '</div>';
-        if (hb.today) h += '<div class="check on">✓</div>';
-        else h += '<div class="check off" onclick="markHabit(' + hb.idx + ', true)">✔</div>';
-        h += '</div>';
-      }
-    }
-    h += '</div>';
-    h += '<div class="gcard"><div class="gcard-h"><div class="t">Челленджи</div><div class="plusbtn" onclick="go(' + q('challenges') + ')">›</div></div>';
+    h += '<div class="gcard" data-tour="duel-card"><div class="gcard-h"><div class="t">Активная дуэль</div><div class="plusbtn" onclick="go(' + q('challenges') + ')">›</div></div>';
     if (!d.duel) {
       h += '<div class="sub">Вызови друга на слабо — прямо отсюда!</div><button class="btn" onclick="go(' + q('newch') + ')">➕ Новый челлендж</button>';
     } else {
       var du = d.duel;
-      h += '<div class="duel" onclick="go(' + q('ch') + ',' + q(du.id) + ')"><div class="duel-title">' + esc(du.title) + '</div><div class="duel-row">';
+      h += '<div class="duel tap" onclick="go(' + q('ch') + ',' + q(du.id) + ')"><div class="duel-title">' + esc(du.title) + '</div><div class="duel-row">';
       h += '<div class="duel-side"><img src="' + ((d.me && d.me.ava) || AVA_A) + '" onerror="this.onerror=null;this.src=AVA_A"><div class="duel-name">Вы</div><div class="duel-streak">' + du.myStreak + ' 🔥</div></div>';
       h += '<div class="vs">VS</div>';
       h += '<div class="duel-side"><img src="' + (du.otherAva || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="duel-name">' + esc(du.otherName) + '</div><div class="duel-streak">' + du.otherStreak + ' 🔥</div></div>';
       h += '</div></div>';
-      if (du.dueToday && (!du.reportedToday || du.reworkToday)) h += '<button class="btn" onclick="startReport(' + q(du.id) + ')">📸 Отчитаться' + (du.reworkToday ? ' (исправленный)' : '') + '</button>';
-      else if (du.reportedToday && !du.reworkToday) h += '<div class="sub" style="text-align:center;margin-top:8px">✅ Отчёт за сегодня отправлен</div>';
-      if (du.reworkToday) h += '<div class="sub" style="text-align:center;margin-top:6px;color:var(--amber)">🔧 Отчёт на исправлении' + (du.reworkComment ? ': ' + esc(du.reworkComment) : '') + '</div>';
+      if (du.reworkToday) h += '<div class="sub" style="text-align:center;margin-top:8px;color:var(--amber)">🔧 Отчёт на исправлении' + (du.reworkComment ? ': ' + esc(du.reworkComment) : '') + ' — отправь новый из блока «Сегодня»</div>';
+      if (d.activeCount && d.activeCount > 1) h += '<div class="sub tap" style="text-align:center;margin-top:8px" onclick="go(' + q('challenges') + ')">и ещё ' + (d.activeCount - 1) + ' активных — все в разделе «Челленджи» ›</div>';
     }
     h += '</div>';
-    if (d.todo.length) {
-      h += '<div class="gcard"><div class="gcard-h"><div class="t">Сегодня</div></div>';
-      for (var j = 0; j < d.todo.length; j++) {
-        var c = d.todo[j];
-        h += '<div class="hrow"><div class="grow"><div class="hname">' + esc(c.title) + '</div>' +
-             '<div class="hsub">' + (c.rework ? '🔧 на исправлении' : 'нужен отчёт') + '</div></div>' +
-             '<button class="btn small" onclick="startReport(' + q(c.id) + ')">📸</button></div>';
-      }
-      h += '</div>';
-    }
+    var habList = d.habits || [];
+    var habDoneC = 0;
+    for (var hi9 = 0; hi9 < habList.length; hi9++) if (habList[hi9].today) habDoneC++;
+    var qList = d.quests || [];
+    var qDoneN = 0, nextQ = null;
+    qList.forEach(function(qq){ if (qq.done) qDoneN++; else if (!nextQ) nextQ = qq; });
+    h += '<div class="gcard" data-tour="progress"><div class="gcard-h"><div class="t">Прогресс</div></div>';
+    h += '<div class="prow" data-tour="habits-card" onclick="go(' + q('habits') + ')"><span class="pico">🌱</span><div class="grow"><b>Привычки</b><div class="sub">' + (habList.length ? ('Отмечено сегодня: ' + habDoneC + '/' + habList.length) : 'Добавь первую привычку') + '</div>' + (habList.length ? '<div class="pbar"><i style="width:' + Math.round(100 * habDoneC / habList.length) + '%"></i></div>' : '') + '</div><div class="chev">›</div></div>';
+    h += '<div class="prow" data-tour="quests-card" onclick="toggleQuests()"><span class="pico">🎯</span><div class="grow"><b>Квесты недели</b><div class="sub">' + (nextQ ? esc(nextQ.title) + ' · ' + nextQ.prog + '/' + nextQ.goal : 'Все квесты выполнены 🎉') + '</div></div><div class="sub">' + qDoneN + '/' + qList.length + '</div><div class="chev">▾</div></div>';
+    h += '<div id="questDetail" style="display:none">';
+    qList.forEach(function(qq){ var pct = Math.min(100, Math.round(100 * qq.prog / qq.goal)); h += '<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + (qq.done ? '✅ ' : '') + esc(qq.title) + '</span><span class="sub">' + qq.prog + '/' + qq.goal + ' · +' + qq.reward + ' exp</span></div><div class="pbar"><i style="width:' + pct + '%"></i></div></div>'; });
+    h += '</div>';
+    h += '</div>';
     view(h);
   }).catch(fail);
 }
@@ -650,6 +701,26 @@ function downloadShareCard() {
   img.onerror = function () { toast('Не вышло — сделай скриншот карточки'); };
   img.src = url;
 }
+function openHomeIcon(){
+  var old = document.getElementById('homeIconOv'); if (old) old.remove();
+  var plat = '';
+  try { plat = (Telegram.WebApp && Telegram.WebApp.platform) || ''; } catch(e) {}
+  var steps = '1. Нажми кнопку ниже — откроется «Огонёк» в браузере.\n2. В меню браузера выбери «Добавить на главный экран».\n3. Готово: ярлык открывает «Огонёк» в Telegram.';
+  if (plat === 'ios') steps = '1. Нажми кнопку ниже — откроется «Огонёк» в браузере.\n2. Нажми «Поделиться» (квадрат со стрелкой) → «На экран „Домой“» → «Добавить».\n3. Готово: иконка открывает «Огонёк» в Telegram.';
+  else if (plat === 'android') steps = '1. Нажми кнопку ниже — откроется «Огонёк» в браузере.\n2. Нажми ⋮ в правом верхнем углу браузера → «Добавить на главный экран» (или «Установить приложение»).\n3. Готово: ярлык открывает «Огонёк» в Telegram.';
+  var ov = document.createElement('div');
+  ov.id = 'homeIconOv';
+  ov.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px');
+  ov.innerHTML = '<div style="background:#1b1b22;border-radius:20px;padding:22px;max-width:420px;width:100%;color:#fff">' +
+    '<div style="font-size:19px;font-weight:700;margin-bottom:10px">📱 Иконка на главный экран</div>' +
+    '<div style="font-size:14px;line-height:1.55;color:#ddd">Самый быстрый путь: нажми ⋮ (три точки) в правом верхнем углу шапки Telegram — в новых версиях там есть пункт «Добавить на главный экран», иконка будет фирменной с огоньком.</div>' +
+    '<div style="font-size:14px;line-height:1.55;margin-top:12px;white-space:pre-line">' + steps + '</div>' +
+    '<button class="btn" style="margin-top:16px" onclick="tg.openLink(\'https://t.me/nashogonek_bot/ogonek\')">🔥 Открыть «Огонёк»</button>' +
+    '<button class="btn sec" style="margin-top:10px" onclick="document.getElementById(\'homeIconOv\').remove()">Закрыть</button></div>';
+  ov.addEventListener('click', function(e){ if (e.target === ov) ov.remove(); });
+  document.body.appendChild(ov);
+}
+
 function openProfileShare() {
   var st = S.profStats || { ci: 0, ciTotal: 0, best: 0 };
   var lvl = S.me && S.me.lvl;
@@ -927,9 +998,10 @@ function renderProfile(){
     h += '<div class="stat"><div class="v">' + d.fails + '</div><div class="l">пропусков ❌</div></div>';
     h += '<div class="stat"><div class="v">' + (d.ci ? d.ci.streak : 0) + '</div><div class="l">чек-ин 🔥</div></div>';
     h += '</div></div>';
-    h += '<button class="btn" style="margin-bottom:14px" onclick="openProfileShare()">📸 Поделиться своим результатом</button>';
+    h += '<button class="btn" data-tour="share-btn" style="margin-bottom:14px" onclick="openProfileShare()">📸 Поделиться своим результатом</button>';
+    h += '<button class="btn sec" data-tour="homeicon" style="margin-bottom:14px" onclick="openHomeIcon()">📱 Иконка на главный экран</button>';
     if (d.me && d.me.ach && d.me.ach.length) {
-      h += '<div class="section-title">🏆 Ачивки</div><div class="stat-grid">';
+      h += '<div class="section-title" data-tour="ach">🏆 Ачивки</div><div class="stat-grid">';
       d.me.ach.forEach(function(a){ h += '<div class="stat" style="' + (a.got ? '' : 'opacity:.45;filter:grayscale(1)') + '"><div style="font-size:26px">' + a.icon + '</div><div class="v" style="font-size:12px">' + esc(a.name) + '</div><div class="l">' + esc(a.desc) + '</div></div>'; });
       h += '</div>';
     }
@@ -1428,18 +1500,23 @@ function render(){
 /* ---------- онбординг: интерактивный тур по живому интерфейсу ---------- */
 var TOUR = null;
 var TOUR_STEPS = [
-  { route:'home', sel:'[data-tour="hero"]', mode:'next', title:'Добро пожаловать в «Огонёк»', text:'«Огонёк» — игра на слабо с друзьями: вы спорите на привычки и каждый день доказываете фото- и видеоотчётами, что не сдаётесь. Пропустил день — стрик сгорел.' },
-  { route:'home', sel:'[data-tour="nav-checkin"]', mode:'next', title:'Как устроена игра', text:'Три кита: огонь внизу экрана — ежедневный чек-ин; челленджи — дуэли с отчётами и дедлайнами; привычки и рейтинги — твой прогресс, уровни и место среди лучших. Сейчас обойдём все экраны по очереди — нажимай туда, куда подсвечиваем.' },
-  { route:'home', sel:'[data-tour="checkin"]', mode:'next', title:'Ежедневный чек-ин', text:'Каждый день нажимай на огонь внизу экрана или на эту карточку. Серия подряд дней — твой чек-ин стрик: пропустил день, серия начинается заново.' },
-  { route:'home', sel:'[data-tour="habits-card"]', mode:'next', title:'Привычки', text:'Твои личные ежедневные дела без споров: добавил привычку — и отмечай галочкой каждый день. Кнопка «плюс» ведёт на экран привычек.' },
-  { route:'', sel:'[data-tour="nav-challenges"]', mode:'tap', title:'Челленджи', text:'Это вкладка челленджей — дуэлей с друзьями на слабо. Нажми на неё, чтобы перейти.' },
-  { route:'challenges', sel:'[data-tour="create-ch"]', mode:'next', title:'Создать вызов', text:'Здесь создаётся вызов: выбери друга, готовый шаблон или придумай свой и срок — друг получит уведомление в боте.' },
-  { route:'challenges', sel:'[data-tour="ch-first"]', mode:'next', title:'Твои челленджи', text:'Активные челленджи живут здесь, под заголовком «Активные». Нажми на карточку, чтобы отправить отчёт с фото или видео и увидеть отчёты напарника.' },
-  { route:'', sel:'[data-tour="nav-rating"]', mode:'tap', title:'Рейтинг', text:'Отдельный рейтинг чек-инов, лига текущих серий и лучшие за всё время. Нажми на эту вкладку.' },
-  { route:'rating', sel:'[data-tour="lbtabs"]', mode:'next', title:'Три рейтинга', text:'Вкладки разделяют рейтинги: «Чек-ин» — серия ежедневных чек-инов, «Серии сейчас» — текущие стрики челленджей, «Лучшие за всё время» — рекорды. Участие включается кнопкой выше.' },
-  { route:'', sel:'[data-tour="nav-profile"]', mode:'tap', title:'Профиль и друзья', text:'В профиле — друзья, приглашения по ссылке, поддержка и помощь. Нажми на вкладку профиля.' },
-  { route:'profile', sel:'[data-tour="friends"]', mode:'next', title:'Друзья', text:'Здесь друзья и их стрики. Приглашай новых по ссылке «Пригласить друга» — и сразу бросай им вызов.' },
-  { route:'', sel:'[data-tour="nav-home"]', mode:'tap', title:'Главная', text:'Домой — на вкладку «Главная». Нажми.' },
+  { route:'home', sel:'[data-tour="hero"]', mode:'next', title:'Добро пожаловать в «Огонёк»', text:'Игра на слабо с друзьями: спорите на привычки и каждый день доказываете фото- и видеоотчётами, что не сдаётесь. Пропустил день — серия сгорела. Сейчас быстро покажем новый главный экран и все разделы.' },
+  { route:'home', sel:'[data-tour="today"]', mode:'next', title:'Блок «Сегодня»', text:'Самое важное — наверху. Здесь всегда главная кнопка дня: засчитать отчёт напарника, принять вызов, отметиться или отправить свой отчёт. Остальные дела — компактными строками под кнопкой. Ничего важного не потеряется.' },
+  { route:'home', sel:'[data-tour="nav-checkin"]', mode:'next', title:'Чек-ин в один тап', text:'Огонь внизу экрана — ежедневный чек-ин. Серия подряд дней растит твой стрик, а раз в неделю доступен 🧊 «заморозка»: один пропущенный день не сожжёт серию.' },
+  { route:'home', sel:'[data-tour="duel-card"]', mode:'next', title:'Активная дуэль', text:'Твой главный челлендж крупным планом: ты против напарника, стрики — под аватарками. Нажми на карточку, чтобы открыть челлендж. Отчёт за сегодня отправляется кнопкой в блоке «Сегодня» или внутри челленджа.' },
+  { route:'home', sel:'[data-tour="habits-card"]', mode:'next', title:'Привычки', text:'Личные ежедневные дела без споров: вода, медитация, зарядка. Отмечай галочкой каждый день прямо на экране привычек — серия растёт, вечером бот напомнит, если забудешь.' },
+  { route:'home', sel:'[data-tour="quests-card"]', mode:'next', title:'Квесты недели', text:'Три задания недели с наградами в опыте: чек-ины, отчёты, победы. Нажми на строку, чтобы раскрыть задания и прогресс. Выполнил — опыт начисляется сам, а в профиле копятся ачивки.' },
+  { route:'', sel:'[data-tour="nav-challenges"]', mode:'tap', title:'Челленджи', text:'Все дуэли с друзьями: активные, вызовы к тебе и завершённые. Нажми на вкладку.' },
+  { route:'challenges', sel:'[data-tour="create-ch"]', mode:'next', title:'Создать вызов', text:'Выбери друга, готовый шаблон или придумай свой, настрой частоту, срок и дедлайн — друг получит уведомление в боте и примет вызов.' },
+  { route:'challenges', sel:'[data-tour="ch-first"]', mode:'next', title:'Отчёты и победы', text:'Внутри челленджа — фото- и видеоотчёты. Отправляй свои до дедлайна, засчитывай отчёты напарника. Не приняли? Пришли исправленное фото — стрик спасён.' },
+  { route:'', sel:'[data-tour="nav-rating"]', mode:'tap', title:'Рейтинг', text:'Здесь соревнуются все: чек-ины, текущие серии, рекорды за всё время и отдельная таблица среди друзей. Нажми на вкладку.' },
+  { route:'rating', sel:'[data-tour="lbtabs"]', mode:'next', title:'Четыре таблицы', text:'«Чек-ин» — серии ежедневных отметок, «Серии сейчас» — живые стрики челленджей, «Рекорды» — лучшие за всё время, «Друзья» — только твоя компания. Участие включается кнопкой выше.' },
+  { route:'', sel:'[data-tour="nav-profile"]', mode:'tap', title:'Профиль', text:'Уровень и ранг, ачивки, друзья и настройки. Нажми на вкладку профиля.' },
+  { route:'profile', sel:'[data-tour="ach"]', mode:'next', title:'Уровни и ачивки', text:'Опыт начисляется за всё: чек-ины, привычки, отчёты, победы и квесты. Уровень растит ранг — от «Искры» до «Феникса», а рамка в профиле горит всё ярче. Ачивки показывают твои достижения.' },
+  { route:'profile', sel:'[data-tour="friends"]', mode:'next', title:'Друзья', text:'Твои напарники и их стрики. Приглашай новых по ссылке «Пригласить друга» — за приглашённого друга начисляется щедрый опыт.' },
+  { route:'profile', sel:'[data-tour="share-btn"]', mode:'next', title:'Поделись результатом', text:'Карточка с твоим стриком и уровнем — для сторис, TikTok и постов. Выиграл челлендж? Делись и победой из карточки челленджа.' },
+  { route:'profile', sel:'[data-tour="homeicon"]', mode:'next', title:'Иконка на телефоне', text:'Кнопка ниже подскажет, как вынести «Огонёк» на главный экран телефона: быстрый вход под Android и iOS, прямо с домашнего экрана.' },
+  { route:'', sel:'[data-tour="nav-home"]', mode:'tap', title:'Главная', text:'Домой — на главный экран. Твоё первое действие дня уже ждёт в блоке «Сегодня».' },
   { route:'home', sel:'', mode:'last', title:'Всё, ты готов!', text:'Нажимай на огонь каждый день, держи стрик и не давай другу тебя обойти. Погнали!' }
 ];
 function tourEls() {
@@ -1540,5 +1617,5 @@ if (!INIT) {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f3f1d6095ff6eb',t:'MTc5ODE2MDgwMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f3f1d6095ff6eb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
