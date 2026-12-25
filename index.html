@@ -836,7 +836,7 @@ function openShareCard(data) {
     '<div id="sharePreview"></div>' +
     '<div class="share-actions">' +
       '<button class="btn" onclick="storyShareCard()">В сторис</button>' +
-      '<button class="btn sec" onclick="nativeShareCard()">Поделиться</button>' +
+      '<button class="btn sec" onclick="openFriendSharePick()">Отправить другу</button>' +
       '<button class="btn ghost" onclick="closeShareCard()">Закрыть</button>' +
     '</div>' +
     '<div id="shareHint" class="sub" style="text-align:center;max-width:340px;min-height:18px"></div>';
@@ -883,8 +883,15 @@ function storyShareCard() {
           return;
         } catch (e) {}
       }
-      setShareHint('');
-      nativeShareCard();
+      try {
+        var file = new File([png], 'ogonek-card.png', { type: 'image/png' });
+        if (navigator && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'Огонёк', text: SHARE_DATA.shareText || '' }).catch(function () {});
+          setShareHint('Отправляй картинку туда, куда хочешь');
+          return;
+        }
+      } catch (e) {}
+      setShareHint('На этом устройстве сторис недоступны. Отправь карточку другу — бот пришлёт картинку ему в личные сообщения');
     });
   });
 }
@@ -901,7 +908,7 @@ function uploadCardPng(png, cb) {
     var tries = 0;
     var poll = function () {
       api('maCardLink', token).then(function (d) {
-        if (d.ok) { if (cb) cb(d.url || ''); return; }
+        if (d.ok) { if (cb) cb(d.url || '', token); return; }
         if (++tries < 14) setTimeout(poll, 1300);
         else setShareHint('Картинка готовится дольше обычного — попробуй ещё раз');
       }).catch(function () { if (++tries < 14) setTimeout(poll, 1300); else setShareHint('Картинка готовится дольше обычного — попробуй ещё раз'); });
@@ -911,6 +918,43 @@ function uploadCardPng(png, cb) {
   rd.readAsDataURL(png);
 }
 
+function openFriendSharePick() {
+  if (!SHARE_DATA || !S.me) return;
+  setShareHint('Загружаем друзей…');
+  api('maFriends').then(function (d) {
+    var items = (d && d.items) || [];
+    closeFriendSharePick();
+    var ov = document.createElement('div');
+    ov.id = 'shareFrOv';
+    ov.className = 'share-overlay';
+    ov.style.zIndex = '10001';
+    var h = '<div class="share-card" style="width:min(92vw,400px);aspect-ratio:auto;max-height:80vh;overflow-y:auto;text-align:left">';
+    h += '<div style="font-weight:800;font-size:18px;margin-bottom:12px">Кому отправить карточку?</div>';
+    if (!items.length) h += '<div class="sub">У тебя пока нет друзей в приложении. Добавь друга по ID в профиле — и ему можно будет отправить карточку.</div>';
+    for (var i = 0; i < items.length; i++) {
+      var f = items[i];
+      h += '<button class="btn sec" style="margin:0 0 8px;text-align:left" onclick="sendCardToFriend(' + q(String(f.id)) + ')"><img src="' + (f.ava || AVA_B) + '" style="width:28px;height:28px;border-radius:50%;vertical-align:-8px;margin-right:8px">' + esc(f.name || 'Друг') + '</button>';
+    }
+    h += '<button class="btn ghost" onclick="closeFriendSharePick()">Отмена</button></div>';
+    ov.innerHTML = h;
+    document.body.appendChild(ov);
+  }).catch(function () { setShareHint('Не удалось загрузить друзей'); });
+}
+function closeFriendSharePick() { var e = document.getElementById('shareFrOv'); if (e) e.remove(); }
+function sendCardToFriend(toId) {
+  if (!SHARE_DATA || !S.me) return;
+  closeFriendSharePick();
+  setShareHint('Готовим и отправляем…');
+  renderSharePng(function (png) {
+    uploadCardPng(png, function (cardUrl, token) {
+      if (!token) return;
+      api('maCardSend', token, String(toId), SHARE_DATA.shareText || '').then(function (d) {
+        if (d && d.ok) setShareHint('Готово! Бот отправил карточку другу в личные сообщения');
+        else setShareHint('Не удалось отправить другу — возможно, он ещё не открывал бота. Попробуй через сторис');
+      }).catch(function () { setShareHint('Не удалось отправить другу — попробуй ещё раз'); });
+    });
+  });
+}
 function openProfileShare() {
   var st = S.profStats || { ci: 0, ciTotal: 0, best: 0 };
   var lvl = S.me && S.me.lvl;
@@ -2031,6 +2075,6 @@ if (!INIT) {
   });
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f566a5ef7da343',t:'MTc5ODE3NjA3Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f566a5ef7da343',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f578cad89ea343',t:'MTc5ODE3NjgxNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f578cad89ea343',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
