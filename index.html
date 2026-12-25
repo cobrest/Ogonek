@@ -4,13 +4,6 @@
 <meta charset="utf-8">
 <title>Огонёк</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#2a124f">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Огонёк">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
@@ -58,6 +51,19 @@ body{background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMac
 .pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb03a,#ff5e3a)}
 .chev{color:var(--hint);font-size:18px;flex-shrink:0}
 .hrow.tap{cursor:pointer}
+.stageA{position:relative;text-align:center;padding:10px 0 2px}
+.glowA{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,122,26,.38),transparent 65%)}
+.mascotA{width:min(230px,62vw);position:relative;filter:drop-shadow(0 14px 30px rgba(255,120,0,.35));animation:float 3s ease-in-out infinite}
+.mascotA.mood-proud{animation:mascotBounce 1.8s ease-in-out infinite}
+.mascotA.mood-happy{animation:mascotBob 3.2s ease-in-out infinite}
+.mascotA.mood-sleepy{filter:grayscale(.5) brightness(.72)}
+.bubA{position:absolute;top:0;left:0;background:#fff;color:#191919;font-size:12.5px;font-weight:600;line-height:1.3;padding:9px 12px;border-radius:16px 16px 16px 6px;max-width:165px;text-align:left;box-shadow:0 8px 20px rgba(0,0,0,.4);z-index:2}
+.numA{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin-top:-4px;position:relative}
+.bigA{font-size:88px;font-weight:900;line-height:.88;background:linear-gradient(180deg,#ffd23e,#ff7a1a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 18px rgba(255,140,0,.45))}
+.labA{text-align:left;padding-bottom:9px}
+.labA b{font-size:16px;display:block}
+.labA span{color:#9a9aa8;font-size:12px}
+.chipA{display:inline-block;margin-top:10px;background:#33200f;color:#ffb03a;border:1px solid rgba(255,140,20,.4);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700}
 .hero img{width:150px; height:150px; object-fit:contain; filter:drop-shadow(0 0 26px rgba(255,120,0,.45)); animation:float 3s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .streakbox{text-align:center}
@@ -433,10 +439,12 @@ function renderHome(){
     var h = '';
     h += '<div class="header"><div class="logo"><span class="flameico">' + SVG.logoFlame + '</span><span class="txt">Огонёк</span></div>';
     h += '<div class="bell" onclick="go(' + q('challenges') + ')">' + SVG.bell + (d.offers ? '<span class="dot"></span>' : '') + '</div></div>';
-    var heroSub = '';
-    if (d.place) heroSub += '#' + d.place + ' в лиге';
-    if (d.best) heroSub += (heroSub ? ' · ' : '') + 'лучший стрик ' + d.best;
-    h += '<div class="hero2" data-tour="hero"><img src="' + MASCOT + '" class="mascot mood-' + mood + '" onclick="mascotTap(this)" style="cursor:pointer"><div class="hero2-mid"><div class="hero2-say">' + moodPhrase(mood, d) + '</div>' + (heroSub ? '<div class="hero2-sub">' + heroSub + '</div>' : '') + '</div><div class="streakbox2"><div class="streaknum2">' + d.streak + '</div><div class="streaklabel2">СТРИК</div></div></div>';
+    var ciStreak = (d.ci && d.ci.streak) || 0;
+    var ciBest = (d.ci && d.ci.best) || 0;
+    var chipTxt = '';
+    if (d.place) chipTxt += '#' + d.place + ' в лиге';
+    if (d.ci && d.ci.freezeAvail) chipTxt += (chipTxt ? ' · ' : '') + '🧊 заморозка доступна';
+    h += '<div class="stageA" data-tour="hero"><div class="glowA"></div><div class="bubA">' + moodPhrase(mood, d) + '</div><img src="' + MASCOT + '" class="mascotA mascot mood-' + mood + '" onclick="mascotTap(this)" style="cursor:pointer"><div class="numA"><div class="bigA">' + ciStreak + '</div><div class="labA"><b>дней чек-ина</b><span>подряд · лучшая серия ' + ciBest + '</span></div></div>' + (chipTxt ? '<div><span class="chipA">' + chipTxt + '</span></div>' : '') + '</div>';
     var conf = d.confirmList || [];
     var offs = d.offersList || [];
     var todo = d.todo || [];
@@ -701,33 +709,6 @@ function downloadShareCard() {
   img.onerror = function () { toast('Не вышло — сделай скриншот карточки'); };
   img.src = url;
 }
-function openHomeIcon(){
-  var old = document.getElementById('homeIconOv'); if (old) old.remove();
-  var plat = '';
-  try { plat = (Telegram.WebApp && Telegram.WebApp.platform) || ''; } catch(e) {}
-  var steps = '1. Нажми кнопку «Страница установки» ниже — откроется страница «Огонька» в твоём браузере.\n2. В меню браузера выбери «Добавить на главный экран» (или «Установить приложение»).\n3. Готово: значок с огоньком будет открывать «Огонёк» в Telegram в один тап.';
-  if (plat === 'ios') steps = '1. Нажми кнопку «Страница установки» ниже — откроется страница «Огонька».\n2. Если страница открылась внутри Telegram и меню браузера нет — скопируй ссылку кнопкой ниже и открой её в Safari.\n3. В Safari: «Поделиться» → «На экран „Домой“» → «Добавить». Значок с огоньком готов.';
-  else if (plat === 'android') steps = '1. Нажми кнопку «Страница установки» ниже — откроется страница «Огонька» в браузере.\n2. В меню браузера ⋮ выбери «Добавить на главный экран» (или «Установить приложение»).\n3. Готово: значок с огоньком будет открывать «Огонёк» в Telegram в один тап.\n\nБыстрый вариант: наверху Telegram нажми ⋮ — если там есть «Добавить на главный экран», он создаст ярлык прямо в мини-апп (иконка может быть аватаркой бота).';
-  var ov = document.createElement('div');
-  ov.id = 'homeIconOv';
-  ov.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px');
-  ov.innerHTML = '<div style="background:#1b1b22;border-radius:20px;padding:22px;max-width:420px;width:100%;color:#fff">' +
-    '<div style="font-size:19px;font-weight:700;margin-bottom:10px">📱 Иконка на главный экран</div>' +
-    '<div style="font-size:14px;line-height:1.55;color:#ddd">Честно: мини-апп живёт внутри Telegram, отдельное приложение из него не сделать. Значок будет вести сразу в «Огонёк» внутри Telegram — это вход в один тап с домашнего экрана, без поиска бота в чатах.</div>' +
-    '<div style="font-size:14px;line-height:1.55;margin-top:12px;white-space:pre-line">' + steps + '</div>' +
-    '<button class="btn" style="margin-top:16px" onclick="tg.openLink(\'https://cobrest.github.io/Ogonek/go.html\')">🔥 Страница установки — открыть в браузере</button>' +
-    '<button class="btn sec" style="margin-top:10px" onclick="copyGoLink()">🔗 Скопировать ссылку для браузера</button>' +
-    '<button class="btn sec" style="margin-top:10px" onclick="document.getElementById(\'homeIconOv\').remove()">Закрыть</button></div>';
-  ov.addEventListener('click', function(e){ if (e.target === ov) ov.remove(); });
-  document.body.appendChild(ov);
-}
-function copyGoLink(){
-  var url = 'https://cobrest.github.io/Ogonek/go.html';
-  try {
-    navigator.clipboard.writeText(url).then(function(){ toast('🔗 Ссылка скопирована — вставь её в браузере'); }, function(){ toast(url); });
-  } catch(e) { toast(url); }
-}
-
 function openProfileShare() {
   var st = S.profStats || { ci: 0, ciTotal: 0, best: 0 };
   var lvl = S.me && S.me.lvl;
@@ -987,6 +968,26 @@ function saveNick(){
 }
 
 /* ---------- профиль и друзья ---------- */
+function copyMyId(){
+  var id = S.me && S.me.id ? String(S.me.id) : '';
+  if (!id) return;
+  try {
+    navigator.clipboard.writeText(id).then(function(){ toast('🔗 Твой ID скопирован: ' + id); }, function(){ toast('Твой ID: ' + id); });
+  } catch(e) { toast('Твой ID: ' + id); }
+}
+function addFriendById(){
+  var inp = document.getElementById('friendIdInp');
+  var v = inp ? inp.value.replace(/\s+/g, '') : '';
+  if (!/^\d+$/.test(v)) { toast('Введи числовой ID друга — он виден в его профиле'); return; }
+  hap();
+  api('maFriendAdd', v).then(function(d){
+    if (!d.ok) { toast(d.error || 'Не получилось добавить'); return; }
+    toast(d.already ? 'Этот игрок уже у тебя в друзьях' : '🎉 Друг добавлен!');
+    if (!d.already) achToast(d);
+    renderProfile();
+  }).catch(fail);
+}
+
 function renderProfile(){
   loading();
   Promise.all([api('maHome'), api('maFriends')]).then(function(res){
@@ -1006,12 +1007,12 @@ function renderProfile(){
     h += '<div class="stat"><div class="v">' + (d.ci ? d.ci.streak : 0) + '</div><div class="l">чек-ин 🔥</div></div>';
     h += '</div></div>';
     h += '<button class="btn" data-tour="share-btn" style="margin-bottom:14px" onclick="openProfileShare()">📸 Поделиться своим результатом</button>';
-    h += '<button class="btn sec" data-tour="homeicon" style="margin-bottom:14px" onclick="openHomeIcon()">📱 Иконка на главный экран</button>';
     if (d.me && d.me.ach && d.me.ach.length) {
       h += '<div class="section-title" data-tour="ach">🏆 Ачивки</div><div class="stat-grid">';
       d.me.ach.forEach(function(a){ h += '<div class="stat" style="' + (a.got ? '' : 'opacity:.45;filter:grayscale(1)') + '"><div style="font-size:26px">' + a.icon + '</div><div class="v" style="font-size:12px">' + esc(a.name) + '</div><div class="l">' + esc(a.desc) + '</div></div>'; });
       h += '</div>';
     }
+    h += '<div class="gcard" data-tour="friendid"><b>🆔 Друг по ID — без ссылки</b><div class="sub" style="margin:6px 0 10px">Твой ID: <b style="color:var(--amber)">' + esc(d.me.id) + '</b> — это твой Telegram ID. Отправь его другу (кнопка ниже скопирует), а его ID введи в поле здесь, чтобы добавить самому.</div><button class="btn sec" onclick="copyMyId()">🔗 Скопировать мой ID</button><input class="input" id="friendIdInp" inputmode="numeric" placeholder="ID друга, например 1437850743"><button class="btn" onclick="addFriendById()">➕ Добавить друга по ID</button></div>';
     h += '<div class="section-title" data-tour="friends">👥 Друзья</div>';
     if (!fr.items.length) h += '<div class="empty">Пока нет друзей — пригласи первого!</div>';
     for (var i = 0; i < fr.items.length; i++) {
@@ -1520,9 +1521,9 @@ var TOUR_STEPS = [
   { route:'rating', sel:'[data-tour="lbtabs"]', mode:'next', title:'Четыре таблицы', text:'«Чек-ин» — серии ежедневных отметок, «Серии сейчас» — живые стрики челленджей, «Рекорды» — лучшие за всё время, «Друзья» — только твоя компания. Участие включается кнопкой выше.' },
   { route:'', sel:'[data-tour="nav-profile"]', mode:'tap', title:'Профиль', text:'Уровень и ранг, ачивки, друзья и настройки. Нажми на вкладку профиля.' },
   { route:'profile', sel:'[data-tour="ach"]', mode:'next', title:'Уровни и ачивки', text:'Опыт начисляется за всё: чек-ины, привычки, отчёты, победы и квесты. Уровень растит ранг — от «Искры» до «Феникса», а рамка в профиле горит всё ярче. Ачивки показывают твои достижения.' },
+  { route:'profile', sel:'[data-tour="friendid"]', mode:'next', title:'Друзья по ID', text:'Без ссылок и QR: в профиле виден твой ID — это твой Telegram ID, он копируется одной кнопкой. Введи ID друга в поле «Добавить друга по ID» — и вы сразу в друзьях друг у друга.' },
   { route:'profile', sel:'[data-tour="friends"]', mode:'next', title:'Друзья', text:'Твои напарники и их стрики. Приглашай новых по ссылке «Пригласить друга» — за приглашённого друга начисляется щедрый опыт.' },
   { route:'profile', sel:'[data-tour="share-btn"]', mode:'next', title:'Поделись результатом', text:'Карточка с твоим стриком и уровнем — для сторис, TikTok и постов. Выиграл челлендж? Делись и победой из карточки челленджа.' },
-  { route:'profile', sel:'[data-tour="homeicon"]', mode:'next', title:'Иконка на телефоне', text:'Кнопка ниже подскажет, как вынести «Огонёк» на главный экран телефона: быстрый вход под Android и iOS, прямо с домашнего экрана.' },
   { route:'', sel:'[data-tour="nav-home"]', mode:'tap', title:'Главная', text:'Домой — на главный экран. Твоё первое действие дня уже ждёт в блоке «Сегодня».' },
   { route:'home', sel:'', mode:'last', title:'Всё, ты готов!', text:'Нажимай на огонь каждый день, держи стрик и не давай другу тебя обойти. Погнали!' }
 ];
@@ -1624,5 +1625,5 @@ if (!INIT) {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f3fa256d0ef6eb',t:'MTc5ODE2MTE0Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f3fa256d0ef6eb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f450cacefedcbc',t:'MTc5ODE2NDY5MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f450cacefedcbc',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
