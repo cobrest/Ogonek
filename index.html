@@ -179,6 +179,11 @@ h3{font-size:16px; margin-bottom:8px}
 .share-card .sc-cta{margin-top:auto;width:100%;background:linear-gradient(90deg,var(--fire1),var(--fire2));color:#fff;font-weight:800;border-radius:16px;padding:12px;font-size:15px}
 .share-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .share-actions .btn{width:auto;padding:11px 16px}
+.share-tpls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.share-tpl{padding:9px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#cfcfdc;font-weight:700;font-size:14px;cursor:pointer}
+.share-tpl.on{background:linear-gradient(135deg,#ff5e3a,#ffb03a);border-color:transparent;color:#fff}
+#sharePreview{width:min(92vw,380px)}
+#sharePreview svg{width:100%;height:auto;display:block;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 @keyframes tourIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .stat-grid{display:flex; flex-wrap:wrap; gap:8px}
 .stat{flex:1 1 30%; background:var(--inner); border-radius:14px; padding:10px; text-align:center}
@@ -626,97 +631,220 @@ function mascotTap(el) {
   toast(randomPhrase());
 }
 var SHARE_DATA = null;
+var SHARE_TPL = 'chat';
 function closeShareCard() { var ov = document.getElementById('shareOv'); if (ov) ov.remove(); }
+function svgFit(txt, base, maxw) {
+  var s = base;
+  while (s > 16 && String(txt).length * s * 0.64 > maxw) s -= 4;
+  return s;
+}
+function dayWord(n, forms) {
+  var n10 = n % 10, n100 = n % 100;
+  if (n10 === 1 && n100 !== 11) return forms[0];
+  if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return forms[1];
+  return forms[2];
+}
+function pickLongestCh(items) {
+  var best = null;
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i];
+    var days = +it.days || 0;
+    var dn = 0;
+    if (it.start) {
+      var t0 = Date.parse(it.start + 'T00:00:00');
+      if (!isNaN(t0)) dn = Math.floor((Date.now() - t0) / 86400000) + 1;
+    }
+    if (!dn) dn = (+it.cur || 0) || days || 1;
+    if (days) dn = Math.max(1, Math.min(days, dn));
+    var score = days * 100 + (it.status === 'active' ? 10 : 0) + dn;
+    if (!best || score > best._score) best = { title: it.title || 'челлендж', days: days || 30, dayN: dn || 1, dl: (it.dl != null ? it.dl : 12), _score: score };
+  }
+  return best;
+}
+function enrichLongestCh() {
+  if (!SHARE_DATA || SHARE_DATA.longest || SHARE_DATA._longTried) return;
+  SHARE_DATA._longTried = 1;
+  try {
+    api('maChallenges').then(function (d) {
+      var best = pickLongestCh((d && d.items) || []);
+      if (best && SHARE_DATA) {
+        SHARE_DATA.longest = best;
+        if (document.getElementById('shareOv') && SHARE_TPL === 'day') renderSharePreview();
+      }
+    }).catch(function () {});
+  } catch (e) {}
+}
+function shareSvgChat(d) {
+  var streak = +d.streak || 0;
+  var chT = d.chTitle || '';
+  var line1 = chT ? 'ты сегодня отчитался по «' + chT.slice(0, 18) + '»?' : 'ты сегодня отчитался?';
+  var line2a, headline, sub;
+  if (d.kind === 'challenge') {
+    line2a = 'счёт ' + (+d.scoreMe || 0) + ' : ' + (+d.scoreOt || 0) + '. я горжусь.';
+    headline = 'я не слился.';
+    sub = 'челлендж «' + (chT || 'наш челлендж').slice(0, 28) + '»';
+  } else {
+    line2a = 'стрик: ' + streak + ' дн. я горжусь.';
+    headline = 'не сливайся.';
+    sub = chT ? 'челлендж «' + chT.slice(0, 28) + '»' : 'стрик чек-инов';
+  }
+  var f1 = svgFit(line1, 44, 730);
+  var f2 = svgFit(line2a, 44, 730);
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">' +
+    '<defs>' +
+    '<clipPath id="av0"><circle cx="77" cy="59" r="41"/></clipPath>' +
+    '<clipPath id="av1"><circle cx="62" cy="266" r="28"/></clipPath>' +
+    '<clipPath id="av2"><circle cx="62" cy="422" r="28"/></clipPath>' +
+    '</defs>' +
+    '<rect width="1080" height="1350" fill="#0e1621"/>' +
+    '<rect width="1080" height="118" fill="#17212b"/>' +
+    '<image href="' + MASCOT + '" x="36" y="18" width="82" height="82" preserveAspectRatio="xMidYMid slice" clip-path="url(#av0)"/>' +
+    '<text x="140" y="70" fill="#ffffff" font-size="42" font-weight="700" font-family="Arial">Огонёк</text>' +
+    '<text x="140" y="100" fill="#8296aa" font-size="30" font-family="Arial">online · не даст слиться</text>' +
+    '<rect x="470" y="138" width="140" height="48" rx="24" fill="#23303d"/>' +
+    '<text x="540" y="171" fill="#beccd8" font-size="28" text-anchor="middle" font-family="Arial">сегодня</text>' +
+    '<image href="' + MASCOT + '" x="34" y="238" width="56" height="56" preserveAspectRatio="xMidYMid slice" clip-path="url(#av1)"/>' +
+    '<rect x="118" y="214" width="802" height="104" rx="28" fill="#182533"/>' +
+    '<text x="152" y="280" fill="#f0f4f8" font-size="' + f1 + '" font-family="Arial">' + esc(line1) + '</text>' +
+    '<image href="' + MASCOT + '" x="34" y="394" width="56" height="56" preserveAspectRatio="xMidYMid slice" clip-path="url(#av2)"/>' +
+    '<rect x="118" y="338" width="802" height="168" rx="28" fill="#182533"/>' +
+    '<text x="152" y="412" fill="#f0f4f8" font-size="' + f2 + '" font-family="Arial">' + esc(line2a) + '</text>' +
+    '<text x="152" y="472" fill="#f0f4f8" font-size="44" font-family="Arial">но это только начало.</text>' +
+    '<rect x="118" y="522" width="212" height="50" rx="25" fill="#3a2060"/>' +
+    '<text x="224" y="557" fill="#ffc440" font-size="30" font-weight="700" text-anchor="middle" font-family="Arial">' + streak + ' дн. подряд</text>' +
+    '<rect x="340" y="538" width="644" height="104" rx="28" fill="#2b5278"/>' +
+    '<text x="952" y="606" fill="#ffffff" font-size="' + svgFit('ща, всё будет. уже встаю', 44, 600) + '" text-anchor="end" font-family="Arial">ща, всё будет. уже встаю</text>' +
+    '<text x="110" y="915" fill="#ffffff" font-size="66" font-weight="900" font-family="Arial">' + esc(headline) + '</text>' +
+    '<text x="110" y="982" fill="#96aacd" font-size="38" font-family="Arial">' + esc(sub) + '</text>' +
+    '<ellipse cx="790" cy="1010" rx="205" ry="190" fill="#ffffff" transform="rotate(-8 790 1010)"/>' +
+    '<image href="' + MASCOT + '" x="600" y="820" width="380" height="370"/>' +
+    '<rect x="96" y="1130" width="888" height="84" rx="30" fill="#ff7a1a"/>' +
+    '<text x="540" y="1187" fill="#ffffff" font-size="50" font-weight="700" text-anchor="middle" font-family="Arial">Залетай в челлендж</text>' +
+    '<text x="540" y="1268" fill="#8296aa" font-size="30" text-anchor="middle" font-family="Arial">t.me/nashogonek_bot/ogonek</text>' +
+    '</svg>';
+}
+function shareSvgAch(d) {
+  var streak = +d.streak || 0;
+  var ciTotal = d.ciTotal != null ? +d.ciTotal : streak;
+  var best = d.best != null ? +d.best : streak;
+  var rarity = streak >= 30 ? 'LEGENDARY STREAK' : streak >= 14 ? 'EPIC STREAK' : streak >= 7 ? 'RARE STREAK' : streak >= 2 ? 'STREAK STARTED' : 'FIRST STEPS';
+  var bigTxt = streak + ' ' + dayWord(streak, ['ДЕНЬ', 'ДНЯ', 'ДНЕЙ']);
+  var bars = [['ДИСЦИПЛИНА', streak, 14], ['УТРЕННИЙ ПОДЪЁМ', ciTotal, 50], ['БЕЗ ОТМАЗОК', best, 14]];
+  var barsSvg = '';
+  for (var i = 0; i < bars.length; i++) {
+    var by = 936 + i * 62;
+    var v = +bars[i][1] || 0;
+    var pct = v ? Math.max(6, Math.min(100, Math.round(v / bars[i][2] * 100))) : 0;
+    barsSvg += '<text x="120" y="' + (by + 21) + '" fill="#bebed2" font-size="30" font-weight="700" font-family="Arial">' + esc(bars[i][0]) + '</text>' +
+      '<rect x="470" y="' + by + '" width="480" height="26" rx="13" fill="#262634"/>' +
+      (pct ? '<rect x="470" y="' + by + '" width="' + Math.round(480 * pct / 100) + '" height="26" rx="13" fill="#ff7a1a"/>' : '');
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">' +
+    '<defs>' +
+    '<linearGradient id="chg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d2d7e6"/><stop offset="0.45" stop-color="#ffffff"/><stop offset="0.62" stop-color="#8287a0"/><stop offset="1" stop-color="#e1e6f5"/></linearGradient>' +
+    '<linearGradient id="og" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc440"/><stop offset="1" stop-color="#ff5e3a"/></linearGradient>' +
+    '<radialGradient id="glw" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff6e00" stop-opacity="0.5"/><stop offset="1" stop-color="#ff6e00" stop-opacity="0"/></radialGradient>' +
+    '</defs>' +
+    '<rect width="1080" height="1350" fill="#050509"/>' +
+    '<ellipse cx="540" cy="450" rx="360" ry="300" fill="url(#glw)"/>' +
+    '<rect x="26" y="26" width="1032" height="1302" rx="44" fill="none" stroke="#48485c" stroke-width="3"/>' +
+    '<path d="M26 96 V26 H96" fill="none" stroke="#ff9628" stroke-width="6"/>' +
+    '<path d="M984 26 H1054 V96" fill="none" stroke="#ff9628" stroke-width="6"/>' +
+    '<path d="M1054 1258 V1328 H984" fill="none" stroke="#ff9628" stroke-width="6"/>' +
+    '<path d="M96 1328 H26 V1258" fill="none" stroke="#ff9628" stroke-width="6"/>' +
+    '<text x="540" y="104" fill="#9696ac" font-size="34" font-weight="700" letter-spacing="8" text-anchor="middle" font-family="Arial">ОГОНЁК · АЧИВКИ</text>' +
+    '<text x="540" y="196" fill="url(#chg)" font-size="' + svgFit('АЧИВКА ПОЛУЧЕНА', 66, 940) + '" font-weight="900" text-anchor="middle" font-family="Arial">АЧИВКА ПОЛУЧЕНА</text>' +
+    '<circle cx="540" cy="390" r="150" fill="none" stroke="#ff9628" stroke-width="6"/>' +
+    '<image href="' + MASCOT + '" x="422" y="278" width="236" height="230"/>' +
+    '<rect x="330" y="572" width="420" height="64" rx="32" fill="#281e05" stroke="#ffc83c" stroke-width="3"/>' +
+    '<text x="540" y="615" fill="#ffc83c" font-size="34" font-weight="700" letter-spacing="2" text-anchor="middle" font-family="Arial">' + rarity + '</text>' +
+    '<text x="540" y="800" fill="url(#og)" font-size="' + svgFit(bigTxt, 210, 920) + '" font-weight="900" text-anchor="middle" font-family="Arial">' + esc(bigTxt) + '</text>' +
+    '<text x="540" y="868" fill="#aaaaBE" font-size="40" text-anchor="middle" font-family="Arial">подряд · стрик чек-инов</text>' +
+    barsSvg +
+    '<rect x="140" y="1148" width="800" height="80" rx="28" fill="none" stroke="#ff9628" stroke-width="4"/>' +
+    '<text x="540" y="1201" fill="#ffa83c" font-size="46" font-weight="700" text-anchor="middle" font-family="Arial">Хочу такую же</text>' +
+    '<text x="540" y="1278" fill="#828296" font-size="32" text-anchor="middle" font-family="Arial">t.me/nashogonek_bot/ogonek</text>' +
+    '</svg>';
+}
+function shareSvgDay(d) {
+  var L = d.longest || { title: d.chTitle || 'челлендж', days: d.days || 30, dayN: (+d.streak || 1), dl: (d.dl != null ? d.dl : 12) };
+  var title = String(L.title || 'челлендж').replace(/^[^\p{L}]+/u, '') || 'челлендж';
+  title = title.slice(0, 24);
+  var pool = ['я жив. сегодня легче, чем вчера (враньё)', 'отмазки закончились. осталась сила воли', 'никто не смотрит? Огонёк смотрит', 'встал — уже победа сегодняшнего дня'];
+  var honest = pool[(+L.dayN || 1) % pool.length];
+  var bigTxt = 'ДЕНЬ ' + L.dayN;
+  var daysTxt = L.days + ' ' + dayWord(+L.days, ['день', 'дня', 'дней']) + '.';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">' +
+    '<defs>' +
+    '<linearGradient id="sr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1240"/><stop offset="0.55" stop-color="#8c2c5c"/><stop offset="1" stop-color="#ff8a3a"/></linearGradient>' +
+    '<filter id="gr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.7 0"/></filter>' +
+    '</defs>' +
+    '<rect width="1080" height="1350" fill="url(#sr)"/>' +
+    '<rect width="1080" height="1350" filter="url(#gr)" opacity="0.05"/>' +
+    '<g transform="rotate(-6 270 150)"><rect x="35" y="95" width="470" height="110" rx="24" fill="#ffffff"/><text x="270" y="168" fill="#1e0c28" font-size="48" font-weight="900" text-anchor="middle" font-family="Arial">БЕЗ ОТМАЗОК</text></g>' +
+    '<rect x="790" y="108" width="230" height="70" rx="35" fill="#0f081e" fill-opacity="0.65"/>' +
+    '<text x="905" y="155" fill="#ffffff" font-size="36" font-weight="700" text-anchor="middle" font-family="Arial">до ' + L.dl + ':00</text>' +
+    '<text x="540" y="455" fill="#ffffff" stroke="#180a2c" stroke-width="14" paint-order="stroke" font-size="' + svgFit(bigTxt, 300, 980) + '" font-weight="900" text-anchor="middle" font-family="Arial">' + esc(bigTxt) + '</text>' +
+    '<text x="540" y="640" fill="#ffffff" stroke="#180a2c" stroke-width="8" paint-order="stroke" font-size="' + svgFit(title, 84, 940) + '" font-weight="900" text-anchor="middle" font-family="Arial">' + esc(title) + '</text>' +
+    '<text x="540" y="712" fill="#ffeecd" font-size="' + svgFit(honest, 42, 960) + '" text-anchor="middle" font-family="Arial">' + esc(honest) + '</text>' +
+    '<rect x="96" y="1108" width="604" height="84" rx="30" fill="#ff7a1a"/>' +
+    '<text x="398" y="1164" fill="#ffffff" font-size="50" font-weight="700" text-anchor="middle" font-family="Arial">Я в деле</text>' +
+    '<ellipse cx="795" cy="1005" rx="215" ry="200" fill="#ffffff" transform="rotate(8 795 1005)"/>' +
+    '<image href="' + MASCOT + '" x="595" y="805" width="400" height="390"/>' +
+    '<text x="110" y="922" fill="#ffffff" stroke="#38061f" stroke-width="10" paint-order="stroke" font-size="58" font-weight="900" font-family="Arial">' + esc(daysTxt) + '</text>' +
+    '<text x="110" y="995" fill="#ffffff" stroke="#38061f" stroke-width="10" paint-order="stroke" font-size="58" font-weight="900" font-family="Arial">кто со мной?</text>' +
+    '<text x="398" y="1252" fill="#fff0dc" font-size="32" text-anchor="middle" font-family="Arial">t.me/nashogonek_bot/ogonek</text>' +
+    '</svg>';
+}
+function shareSvgFor(tpl, d) {
+  if (tpl === 'ach') return shareSvgAch(d);
+  if (tpl === 'day') return shareSvgDay(d);
+  return shareSvgChat(d);
+}
+function setShareTpl(t) {
+  SHARE_TPL = t;
+  var btns = document.querySelectorAll('.share-tpl');
+  for (var i = 0; i < btns.length; i++) btns[i].className = 'share-tpl' + (btns[i].getAttribute('data-tpl') === t ? ' on' : '');
+  renderSharePreview();
+}
+function renderSharePreview() {
+  var box = document.getElementById('sharePreview');
+  if (!box || !SHARE_DATA) return;
+  box.innerHTML = shareSvgFor(SHARE_TPL, SHARE_DATA);
+}
+function setShareHint(t) { var el = document.getElementById('shareHint'); if (el) el.textContent = t || ''; }
 function openShareCard(data) {
   SHARE_DATA = data;
+  SHARE_TPL = 'chat';
   closeShareCard();
-  var rows = '';
-  for (var i = 0; i < data.rows.length; i++) rows += '<div class="sc-row"><span>' + esc(data.rows[i][0]) + '</span><b>' + esc(data.rows[i][1]) + '</b></div>';
   var ov = document.createElement('div');
   ov.id = 'shareOv';
   ov.className = 'share-overlay';
   ov.innerHTML =
-    '<div class="share-card">' +
-      '<div class="sc-logo">ОГОНЁК</div>' +
-      '<img class="sc-mascot" src="' + MASCOT + '">' +
-      '<div class="sc-title">' + esc(data.title) + '</div>' +
-      (data.big ? '<div class="sc-big">' + esc(data.big) + '</div>' : '') +
-      (data.bigSub ? '<div class="sub">' + esc(data.bigSub) + '</div>' : '') +
-      '<div class="sc-rows">' + rows + '</div>' +
-      '<div class="sc-cta">' + esc(data.cta) + '</div>' +
-      '<div class="sub" style="margin-top:8px;font-size:12px">t.me/nashogonek_bot/ogonek</div>' +
+    '<div class="share-tpls">' +
+      '<button class="share-tpl on" data-tpl="chat" onclick="setShareTpl(\'chat\')">Чат</button>' +
+      '<button class="share-tpl" data-tpl="ach" onclick="setShareTpl(\'ach\')">Ачивка</button>' +
+      '<button class="share-tpl" data-tpl="day" onclick="setShareTpl(\'day\')">День челленджа</button>' +
     '</div>' +
+    '<div id="sharePreview"></div>' +
     '<div class="share-actions">' +
-      '<button class="btn" onclick="downloadShareCard()">Скачать картинку</button>' +
+      '<button class="btn" onclick="storyShareCard()">В сторис</button>' +
       '<button class="btn sec" onclick="nativeShareCard()">Поделиться</button>' +
       '<button class="btn ghost" onclick="closeShareCard()">Закрыть</button>' +
     '</div>' +
-    '<div id="shareDone" style="display:flex;flex-direction:column;align-items:center"></div>' +
-    '<div class="sub" style="text-align:center;max-width:340px">Скачай картинку для сторис или сделай скриншот карточки — ссылка-приглашение уже внутри</div>';
+    '<div id="shareHint" class="sub" style="text-align:center;max-width:340px;min-height:18px"></div>';
   document.body.appendChild(ov);
+  renderSharePreview();
+  enrichLongestCh();
 }
+
 function nativeShareCard() {
   if (!SHARE_DATA || !S.me) return;
   var link = appStartLink('fr_' + S.me.id);
   tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(SHARE_DATA.shareText));
 }
-function showCardPng(pngUrl) {
-  var box = document.getElementById('shareDone');
-  if (!box) return;
-  box.innerHTML = '<img src="' + pngUrl + '" style="width:min(92vw,400px);border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.5)"><div class="sub" style="text-align:center;max-width:340px;margin-top:8px">Зажми картинку, чтобы сохранить в галерею, или сделай скриншот</div>';
-  try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
-}
-function uploadCardPng(png) {
-  var rd = new FileReader();
-  rd.onload = function () {
-    var parts = String(rd.result || '').split(',');
-    var b64 = parts.length > 1 ? parts[1] : '';
-    if (!b64) { toast('Не вышло — сделай скриншот карточки'); return; }
-    var token = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 99999);
-    try {
-      fetch(API_URL + '?card=1&token=' + token + '&init=' + encodeURIComponent(INIT), { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: b64 }).catch(function () {});
-    } catch (e) {}
-    var tries = 0;
-    var poll = function () {
-      api('maCardLink', token).then(function (d) {
-        if (d.ok) {
-          try { tg.openLink(d.url); } catch (e2) {}
-          toast('Картинка готова! Открываю скачивание — в сторис её');
-          return;
-        }
-        if (++tries < 14) setTimeout(poll, 1300);
-        else toast('Ссылка готовится дольше обычного — сделай скриншот карточки');
-      }).catch(function () { if (++tries < 14) setTimeout(poll, 1300); });
-    };
-    setTimeout(poll, 1400);
-  };
-  rd.readAsDataURL(png);
-}
-function downloadShareCard() {
-  if (!SHARE_DATA) return;
-  var d = SHARE_DATA;
-  var rows = '';
-  for (var i = 0; i < d.rows.length; i++) {
-    var y = 800 + i * 86;
-    rows += '<rect x="90" y="' + y + '" width="900" height="70" rx="20" fill="rgba(255,255,255,0.08)"/>' +
-      '<text x="122" y="' + (y + 48) + '" fill="#f4f4f6" font-size="38" font-family="Arial">' + esc(d.rows[i][0]) + '</text>' +
-      '<text x="950" y="' + (y + 48) + '" fill="#ffd23e" font-size="42" font-weight="bold" text-anchor="end" font-family="Arial">' + esc(d.rows[i][1]) + '</text>';
-  }
-  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">' +
-    '<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1760"/><stop offset="0.55" stop-color="#1c0b33"/><stop offset="1" stop-color="#0d0518"/></linearGradient>' +
-    '<linearGradient id="grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23e"/><stop offset="1" stop-color="#ff5e3a"/></linearGradient></defs>' +
-    '<rect width="1080" height="1350" fill="url(#bg)"/>' +
-    '<rect x="24" y="24" width="1032" height="1302" rx="48" fill="none" stroke="#ff8c14" stroke-opacity="0.55" stroke-width="3"/>' +
-    '<text x="540" y="108" fill="#ffb340" font-size="40" font-weight="900" letter-spacing="14" text-anchor="middle" font-family="Arial">ОГОНЁК</text>' +
-    '<image href="' + MASCOT + '" x="395" y="135" width="290" height="290"/>' +
-    '<text x="540" y="500" fill="#ffffff" font-size="52" font-weight="900" text-anchor="middle" font-family="Arial">' + esc(d.title) + '</text>' +
-    (d.big ? '<text x="540" y="685" fill="url(#grad)" font-size="165" font-weight="900" text-anchor="middle" font-family="Arial">' + esc(d.big) + '</text>' : '') +
-    (d.bigSub ? '<text x="540" y="745" fill="#ffb340" font-size="38" text-anchor="middle" font-family="Arial">' + esc(d.bigSub) + '</text>' : '') +
-    rows +
-    '<rect x="90" y="1160" width="900" height="82" rx="24" fill="#ff7a1a"/>' +
-    '<text x="540" y="1213" fill="#ffffff" font-size="37" font-weight="bold" text-anchor="middle" font-family="Arial">' + esc(d.cta) + '</text>' +
-    '<text x="540" y="1292" fill="#8e8e9c" font-size="32" text-anchor="middle" font-family="Arial">t.me/nashogonek_bot/ogonek</text>' +
-    '</svg>';
+function renderSharePng(cb) {
+  var svg = shareSvgFor(SHARE_TPL, SHARE_DATA);
   var url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   var img = new Image();
   img.onload = function () {
@@ -726,22 +854,56 @@ function downloadShareCard() {
     var ctx = cv.getContext('2d');
     ctx.drawImage(img, 0, 0, 1080, 1350);
     URL.revokeObjectURL(url);
-    if (!cv.toBlob) { toast('Сделай скриншот карточки выше'); return; }
+    if (!cv.toBlob) { setShareHint('Не вышло сделать картинку'); return; }
     cv.toBlob(function (png) {
-      if (!png) { toast('Не вышло — сделай скриншот карточки'); return; }
-      showCardPng(URL.createObjectURL(png));
-      var file = null;
-      try { file = new File([png], 'ogonek-card.png', { type: 'image/png' }); } catch (e) {}
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: 'Огонёк', text: SHARE_DATA.shareText }).catch(function () { uploadCardPng(png); });
-        return;
-      }
-      uploadCardPng(png);
+      if (!png) { setShareHint('Не вышло сделать картинку'); return; }
+      cb(png);
     }, 'image/png');
   };
-  img.onerror = function () { toast('Не вышло — сделай скриншот карточки'); };
+  img.onerror = function () { setShareHint('Не вышло сделать картинку'); };
   img.src = url;
 }
+function storyShareCard() {
+  if (!SHARE_DATA || !S.me) return;
+  setShareHint('Готовим картинку…');
+  renderSharePng(function (png) {
+    uploadCardPng(png, function (cardUrl) {
+      var imgUrl = cardUrl ? String(cardUrl).replace('export=download', 'export=view') : '';
+      if (imgUrl && tg && typeof tg.shareToStory === 'function') {
+        try {
+          tg.shareToStory(imgUrl, SHARE_DATA.shareText || '');
+          setShareHint('Открыли сторис — осталось нажать «Опубликовать»');
+          return;
+        } catch (e) {}
+      }
+      setShareHint('');
+      nativeShareCard();
+    });
+  });
+}
+function uploadCardPng(png, cb) {
+  var rd = new FileReader();
+  rd.onload = function () {
+    var parts = String(rd.result || '').split(',');
+    var b64 = parts.length > 1 ? parts[1] : '';
+    if (!b64) { setShareHint('Не вышло сделать картинку — попробуй ещё раз'); return; }
+    var token = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 99999);
+    try {
+      fetch(API_URL + '?card=1&token=' + token + '&init=' + encodeURIComponent(INIT), { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: b64 }).catch(function () {});
+    } catch (e) {}
+    var tries = 0;
+    var poll = function () {
+      api('maCardLink', token).then(function (d) {
+        if (d.ok) { if (cb) cb(d.url || ''); return; }
+        if (++tries < 14) setTimeout(poll, 1300);
+        else setShareHint('Картинка готовится дольше обычного — попробуй ещё раз');
+      }).catch(function () { if (++tries < 14) setTimeout(poll, 1300); else setShareHint('Картинка готовится дольше обычного — попробуй ещё раз'); });
+    };
+    setTimeout(poll, 1400);
+  };
+  rd.readAsDataURL(png);
+}
+
 function openProfileShare() {
   var st = S.profStats || { ci: 0, ciTotal: 0, best: 0 };
   var lvl = S.me && S.me.lvl;
@@ -750,6 +912,7 @@ function openProfileShare() {
   openShareCard({
     title: 'МОЙ ОГОНЁК НЕ ГАСНЕТ', big: st.ci + ' дн.', bigSub: 'стрик чек-инов подряд', rows: rows,
     cta: 'Брось мне вызов на слабо!',
+    kind: 'profile', streak: st.ci, ciTotal: st.ciTotal, best: st.best, lvlName: lvl ? lvl.tierName : '', lvlNum: lvl ? lvl.level : 0,
     shareText: 'Мой стрик в «Огоньке» — ' + st.ci + ' дн. подряд. Сможешь лучше? Бросай вызов!'
   });
 }
@@ -951,7 +1114,7 @@ function renderCh(id){
       var mySt = (c.a === d.myId) ? d.stA : d.stB;
       var otSt = (c.a === d.myId) ? d.stB : d.stA;
       S.rematch = { fid: (c.a === d.myId) ? c.b : c.a, title: c.title, freq: c.freq, days: c.days || 30, dl: c.dl };
-      S.chShare = { title: c.title.toUpperCase().slice(0, 24), big: mySt.ok + ' : ' + otSt.ok, bigSub: 'отчётов засчитано — ты и напарник', rows: [['Твоя лучшая серия', mySt.best + ' дн.'], ['Отчётов напарника', otSt.ok], ['Твоих пропусков', mySt.fail]], cta: 'Реванш? Бросай вызов!', shareText: 'Челлендж «' + c.title + '» в «Огоньке» завершён: ' + mySt.ok + ':' + otSt.ok + '. Сможешь лучше?' };
+      S.chShare = { title: c.title.toUpperCase().slice(0, 24), big: mySt.ok + ' : ' + otSt.ok, bigSub: 'отчётов засчитано — ты и напарник', rows: [['Твоя лучшая серия', mySt.best + ' дн.'], ['Отчётов напарника', otSt.ok], ['Твоих пропусков', mySt.fail]], cta: 'Реванш? Бросай вызов!', kind: 'challenge', chTitle: c.title, streak: mySt.best, scoreMe: mySt.ok, scoreOt: otSt.ok, oppName: c.otherName || '', days: c.days || 30, dl: c.dl, shareText: 'Челлендж «' + c.title + '» в «Огоньке» завершён: ' + mySt.ok + ':' + otSt.ok + '. Сможешь лучше?' };
       h += '<button class="btn" style="margin-top:10px" onclick="openChShare()">📸 Поделиться результатом</button>';
       h += '<button class="btn sec" style="margin-top:10px" onclick="rematchCh()">🔁 Реванш — тот же челлендж</button>';
     }
@@ -1753,7 +1916,7 @@ var TOUR_STEPS = [
   { route:'profile', sel:'[data-tour="ach"]', mode:'next', title:'Уровни и ачивки', text:'Опыт начисляется за всё: чек-ины, привычки, отчёты, победы и квесты. Уровень растит ранг — от «Искры» до «Феникса», а рамка в профиле горит всё ярче. Ачивки показывают твои достижения.' },
   { route:'profile', sel:'[data-tour="friendid"]', mode:'next', title:'Друзья по ID', text:'Без ссылок и QR: в профиле виден твой ID — это твой Telegram ID, он копируется одной кнопкой. Введи ID друга — ему придёт заявка прямо в приложении: примет или отклонит. Входящие заявки лежат выше, в разделе «Заявки в друзья».' },
   { route:'profile', sel:'[data-tour="friends"]', mode:'next', title:'Друзья', text:'Твои напарники и их стрики. Приглашай новых по ссылке «Пригласить друга» — за приглашённого друга начисляется щедрый опыт.' },
-  { route:'profile', sel:'[data-tour="share-btn"]', mode:'next', title:'Поделись результатом', text:'Карточка с твоим стриком и уровнем — для сторис, TikTok и постов. Выиграл челлендж? Делись и победой из карточки челленджа.' },
+  { route:'profile', sel:'[data-tour="share-btn"]', mode:'next', title:'Поделись результатом', text:'Три формата на выбор: чат с Огоньком, ачивка и день самого долгого челленджа. В сторис улетает одной кнопкой.' },
   { route:'', sel:'[data-tour="nav-home"]', mode:'tap', title:'Главная', text:'Домой — на главный экран. Твоё первое действие дня уже ждёт в блоке «Сегодня».' },
   { route:'home', sel:'', mode:'last', title:'Всё, ты готов!', text:'Нажимай на огонь каждый день, держи стрик и не давай другу тебя обойти. Погнали!' }
 ];
@@ -1854,6 +2017,6 @@ if (!INIT) {
   });
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f536296a71a343',t:'MTc5ODE3NDA4Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f536296a71a343',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
