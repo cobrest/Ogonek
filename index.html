@@ -207,6 +207,9 @@ h3{font-size:16px; margin-bottom:8px}
 .intro-dot.on{background:#ff8a2a}
 .feedimg{width:56px;height:56px;object-fit:cover;border-radius:10px;cursor:pointer;flex:none;background:#1a1a22}
 .feedvid{width:56px;height:56px;border-radius:10px;background:#1a1a22;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none;cursor:pointer}
+.proofvid{width:100%;max-height:340px;border-radius:12px;background:#000;display:block;margin:8px 0}
+.feedvidwrap{position:relative;flex:none;width:56px;height:56px;cursor:pointer}
+.feedplay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.8);pointer-events:none}
 .segbtns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
 .segbtns button{flex:1;min-width:60px;padding:9px 4px;border-radius:10px;border:1px solid #333;background:#17171f;color:#cfcfdc;font-size:14px}
 .segbtns button.on{background:linear-gradient(135deg,#ff5e3a,#ffb03a);color:#fff;border-color:transparent;font-weight:700}
@@ -783,7 +786,23 @@ function imgDead(el){
 
 function openProof(url, kind, drv){
   if (!url && !drv) return;
-  if (kind === 'video') { openLink(url); return; }
+  if (kind === 'video') {
+    var vurl = url || (drv ? 'https://drive.google.com/uc?export=download&id=' + drv : '');
+    if (!vurl) return;
+    var vold = document.getElementById('proofOv'); if (vold) vold.remove();
+    var vov = document.createElement('div');
+    vov.id = 'proofOv';
+    vov.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px');
+    var driveView = drv ? 'https://drive.google.com/file/d/' + drv + '/view' : '';
+    vov.innerHTML = '<video src="' + vurl + '" controls autoplay playsinline style="width:100%;max-height:76vh;border-radius:16px;background:#000"></video><div style="color:#ccc;font-size:13px;margin-top:12px;text-align:center">Нажми вне видео, чтобы закрыть</div>' + (driveView ? '<div class="sub tap" style="margin-top:8px;font-size:14px">Открыть на Диске</div>' : '');
+    vov.addEventListener('click', function (e) {
+      var dl = vov.querySelector('.sub.tap');
+      if (dl && e.target === dl) { openLink(driveView); return; }
+      if (!e.target || e.target.tagName !== 'VIDEO') vov.remove();
+    });
+    document.body.appendChild(vov);
+    return;
+  }
   var old = document.getElementById('proofOv'); if (old) old.remove();
   var ov = document.createElement('div');
   ov.id = 'proofOv';
@@ -796,6 +815,18 @@ function openProof(url, kind, drv){
       if (d.ok && d.data) { var im = ov.querySelector('img'); if (im) im.src = d.data; }
     }).catch(function(){});
   }
+}
+function vidFail(el) {
+  if (!el || el.getAttribute('data-vfail')) return;
+  el.setAttribute('data-vfail', '1');
+  var drv = el.getAttribute('data-drv') || '';
+  var link = el.getAttribute('data-link') || (drv ? 'https://drive.google.com/file/d/' + drv + '/view' : '');
+  var d = document.createElement('div');
+  d.className = 'feedvid';
+  d.textContent = '🎬';
+  if ((el.className || '').indexOf('proofvid') >= 0) { d.style.width = '100%'; d.style.height = '120px'; d.style.fontSize = '44px'; d.style.margin = '8px 0'; }
+  if (link) d.addEventListener('click', function () { openLink(link); });
+  if (el.parentNode) el.parentNode.replaceChild(d, el);
 }
 function loadGasImgs(){
   var imgs = document.querySelectorAll('img[data-gasload]');
@@ -886,7 +917,7 @@ function renderCh(id){
       var pp = d.partnerPending;
       h += '<div class="gcard"><b>📸 Отчёт напарника ждёт проверки</b>';
       if (pp.thumb) h += '<img class="proofimg"' + (pp.img ? '' : ' data-gasload="1"') + ' src="' + (pp.img || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=') + '" style="min-height:200px;object-fit:cover;background:#1a1a22" onclick="openProof(this.src,' + q(pp.kind || 'photo') + ',' + q(pp.drv || '') + ')" data-drv="' + (pp.drv || '') + '" data-link="' + (pp.link || '') + '" onerror="imgFail(this)">';
-      else if (pp.kind === 'video') h += '<div class="feedvid" style="width:100%;height:120px;font-size:44px;margin-top:8px"' + (pp.link ? ' onclick="openLink(' + q(pp.link) + ')"' : '') + '>🎬</div><div class="sub" style="margin-top:4px">Видео' + (pp.link ? ' — нажми, чтобы открыть' : '') + '</div>';
+      else if (pp.kind === 'video') { var vsrcP = pp.src || (pp.drv ? 'https://drive.google.com/uc?export=download&id=' + pp.drv : ''); h += vsrcP ? '<video class="proofvid" controls playsinline preload="metadata" src="' + vsrcP + '" data-drv="' + (pp.drv || '') + '" data-link="' + (pp.link || '') + '" onerror="vidFail(this)"></video><div class="sub" style="margin-top:4px">Видео · <span class="tap" onclick="openProof(' + q(vsrcP) + ',' + q('video') + ',' + q(pp.drv || '') + ')">крупнее ⛶</span></div>' : '<div class="feedvid" style="width:100%;height:120px;font-size:44px;margin-top:8px">🎬</div>'; }
       else h += '<div class="sub" style="margin-top:6px">Отчёт без превью — обнови страницу, если он не показался</div>';
       h += '<div class="kbd"><button class="btn small green" onclick="chAct(' + q(c.id) + ',' + q('confirm') + ')">✅ Засчитать</button>';
       h += '<button class="btn small red" onclick="rejOpen()">❌ Не засчитано</button></div>';
@@ -924,7 +955,7 @@ function renderCh(id){
         var mark = f.st === 'ok' ? '✅' : (f.st === 'fail' ? '❌' : (f.st === 'no' ? '🚫' : (f.st === 'rework' ? '🔧' : '⏳')));
         var media = '';
         if (f.thumb) media = '<img class="feedimg" src="' + f.thumb + '" onclick="openProof(this.src,' + q(f.kind || 'photo') + ',' + q(f.drv || '') + ')" data-drv="' + (f.drv || '') + '" data-link="' + (f.link || '') + '" onerror="imgFail(this)">';
-        else if (f.kind === 'video') media = '<div class="feedvid"' + (f.link ? ' onclick="openLink(' + q(f.link) + ')"' : '') + '>🎬</div>';
+        else if (f.kind === 'video') { var vsrcF = f.src || (f.drv ? 'https://drive.google.com/uc?export=download&id=' + f.drv : ''); media = vsrcF ? '<div class="feedvidwrap" onclick="openProof(' + q(vsrcF) + ',' + q('video') + ',' + q(f.drv || '') + ')"><video class="feedimg" preload="metadata" muted playsinline src="' + vsrcF + '" data-drv="' + (f.drv || '') + '" data-link="' + (f.link || '') + '" onerror="vidFail(this)"></video><span class="feedplay">▶</span></div>' : '<div class="feedvid">🎬</div>'; }
         else if (f.kind === 'photo') media = '<div class="sub">📸</div>';
         h += '<div class="feed-item"><div>' + mark + '</div><div style="flex:1"><b>' + (f.mine ? 'Ты' : esc(f.who)) + '</b> · день ' + (f.d + 1);
         if (f.comment) h += '<div class="sub">«' + esc(f.comment) + '»</div>';
@@ -1808,6 +1839,6 @@ if (!INIT) {
   });
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f4c3b3a898a343',t:'MTc5ODE2OTM5OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f4c3b3a898a343',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f4e0f2294ba343',t:'MTc5ODE3MDU5Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f4e0f2294ba343',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
