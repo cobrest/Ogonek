@@ -1321,7 +1321,7 @@ function upHide(){
 }
 function failUpload(msg){
   UP.token = (UP.token || 0) + 1;
-  if (UP.xhr) { try { UP.xhr.abort(); } catch(e){} UP.xhr = null; }
+  if (UP.ac) { try { UP.ac.abort(); } catch(e){} UP.ac = null; }
   upHide();
   toast(msg);
 }
@@ -1337,27 +1337,25 @@ function onUpFile(file){
   var done = function(b64){
     if (token !== UP.token) return;
     var url = API_URL + '?up=1&ch=' + encodeURIComponent(chId) + '&kind=' + (isVideo ? 'video' : 'photo') + '&mime=' + encodeURIComponent(file.type || '') + '&init=' + encodeURIComponent(INIT);
-    upLabel('⏳ Отправляем на сервер…', isVideo ? 50 : 32);
+    var pct = isVideo ? 50 : 32;
+    upLabel('⏳ Отправляем на сервер…', pct);
+    var creep = setInterval(function(){
+      if (token !== UP.token) { clearInterval(creep); return; }
+      pct = Math.min(92, pct + 3);
+      upLabel('⏳ Отправляем на сервер…', pct);
+    }, 300);
+    var fin = function(){
+      clearInterval(creep);
+      if (token !== UP.token) return;
+      upLabel('⏳ Проверяем получение отчёта…', 98);
+      pollReport(chId, 0, token);
+    };
     try {
-      var xhr = new XMLHttpRequest();
-      UP.xhr = xhr;
-      xhr.open('POST', url, true);
-      xhr.timeout = 90000;
-      xhr.setRequestHeader('Content-Type', 'text/plain');
-      xhr.upload.onprogress = function(e){
-        if (e.lengthComputable && e.total > 0) {
-          var p = Math.round(100 * e.loaded / e.total);
-          upLabel('⏳ Отправляем на сервер… ' + p + '%', (isVideo ? 50 : 32) + Math.round(p * (isVideo ? 0.45 : 0.63)));
-        }
-      };
-      var fin = function(){ UP.xhr = null; if (token !== UP.token) return; upLabel('⏳ Проверяем получение отчёта…', 98); pollReport(chId, 0, token); };
-      xhr.onload = fin;
-      xhr.onerror = fin;
-      xhr.ontimeout = fin;
-      xhr.send(b64);
-    } catch(err) {
-      if (token === UP.token) { upLabel('⏳ Проверяем получение отчёта…', 98); pollReport(chId, 0, token); }
-    }
+      var ac = ('AbortController' in window) ? new AbortController() : null;
+      UP.ac = ac;
+      fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: b64, signal: ac ? ac.signal : undefined })
+        .then(fin).catch(fin);
+    } catch(err) { fin(); }
   };
   if (!isVideo) {
     upLabel('📸 Читаем фото…', 5);
@@ -1401,7 +1399,7 @@ function pollReport(chId, tries, token){
   if (document.getElementById('upOv')) upArmWatchdog();
   api('maChallenge', chId).then(function(d){
     if (token !== undefined && token !== UP.token) return;
-    if (d.ok && d.reportedToday) {
+    if (d.ok && d.reportedToday && !d.reworkToday) {
       upHide();
       toast('📸 Отчёт отправлен! Ждём подтверждения 🔥');
       if (S.route === 'ch') renderCh(chId);
