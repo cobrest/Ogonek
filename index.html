@@ -1949,7 +1949,7 @@ function tourReposition() { if (TOUR) tourPlace(); }
 function tourPlace() {
   var st = TOUR_STEPS[TOUR.i];
   var els = tourEls();
-  if (!st || !st.sel) { els.hi.style.display = 'none'; return; }
+  if (!st || !st.sel) { els.hi.style.display = 'none'; els.card.style.top = 'auto'; els.card.style.bottom = '92px'; return; }
   var el = document.querySelector(st.sel);
   if (!el) { els.hi.style.display = 'none'; return; }
   var r = el.getBoundingClientRect();
@@ -1958,6 +1958,16 @@ function tourPlace() {
   els.hi.style.left = (r.left - 6) + 'px';
   els.hi.style.width = (r.width + 12) + 'px';
   els.hi.style.height = (r.height + 12) + 'px';
+  var cardH = els.card.offsetHeight || 190;
+  var vh = window.innerHeight || document.documentElement.clientHeight || 700;
+  var cardTop = vh - 92 - cardH;
+  if ((r.top - 6) < (vh - 92) && (r.bottom + 6) > cardTop) {
+    els.card.style.top = '12px';
+    els.card.style.bottom = 'auto';
+  } else {
+    els.card.style.top = 'auto';
+    els.card.style.bottom = '92px';
+  }
 }
 function tourShow() {
   if (!TOUR) return;
@@ -2017,6 +2027,6 @@ if (!INIT) {
   });
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f536296a71a343',t:'MTc5ODE3NDA4Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f536296a71a343',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f559bd8ea6a343',t:'MTc5ODE3NTU0Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f559bd8ea6a343',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
