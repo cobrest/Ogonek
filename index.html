@@ -1794,9 +1794,10 @@ function admExtLoad(){
   if (!box) return;
   Promise.all([
     api('maAdminBanList').catch(function(){ return { ok: false }; }),
-    api('maAdminChallenges').catch(function(){ return { ok: false }; })
+    api('maAdminChallenges').catch(function(){ return { ok: false }; }),
+    api('maAdminLogRecent').catch(function(){ return { ok: false }; })
   ]).then(function(res){
-    var bl = res[0], chs = res[1];
+    var bl = res[0], chs = res[1], lg = res[2];
     var h = '<div class="section-title">👤 Игрок по ID</div>';
     h += '<div class="card"><input class="input" id="admUid" inputmode="numeric" placeholder="Telegram ID игрока"><button class="btn sec" onclick="admUser()">Показать игрока</button><div id="admUserBox"></div></div>';
     h += '<div class="section-title">🔗 Кто пришёл по рефке</div>';
@@ -1817,6 +1818,10 @@ function admExtLoad(){
         h += '</div>';
       }
     } else h += '<div class="empty">Нет челленджей</div>';
+    h += '<div class="section-title">🕘 Последние действия</div>';
+    if (lg.ok && lg.items && lg.items.length) {
+      for (var li2 = 0; li2 < lg.items.length; li2++) h += admLogRow(lg.items[li2]);
+    } else h += '<div class="empty">Журнал пуст</div>';
     h += '<div class="section-title">📢 Рассылка</div>';
     h += '<div class="card"><textarea class="input" id="bcText" maxlength="2000" placeholder="Текст рассылки всем игрокам (обычный текст)"></textarea><button class="btn sec" onclick="admBroadcast()">Отправить всем</button></div>';
     h += '<div class="section-title">🧹 Обслуживание</div>';
@@ -1853,21 +1858,39 @@ function admUser(){
 function admUserById(id){
   var inp = document.getElementById('admUid');
   if (inp) { inp.value = id; try { inp.scrollIntoView({ block: 'center' }); } catch (e) {} }
+  S.admUid = String(id);
   api('maAdminUser', id).then(function(d){
     var box = document.getElementById('admUserBox');
     if (!box) return;
     if (!d.ok) { box.innerHTML = deEmoji('<div class="sub" style="margin-top:8px">' + esc(d.error) + '</div>'); return; }
-    var h = '<div style="margin-top:10px"><b>' + esc(d.name) + '</b> <span class="sub">id ' + esc(d.id) + '</span>';
+    S.admComp = { xp: d.xp || 0, streak: d.ci ? d.ci.streak : 0, best: d.ci ? d.ci.best : 0, total: d.ci ? d.ci.total : 0 };
+    var h = '<div style="margin-top:10px"><b>' + esc(d.name) + '</b> <span class="sub">id ' + esc(d.id) + '</span>' + (d.un ? ' <span class="sub">@' + esc(d.un) + '</span>' : '');
+    h += '<div class="sub">📅 с нами с ' + esc(d.joined || '—') + ' · опыт ' + (d.xp || 0) + ' (ур. ' + (d.lvl || 1) + ', ' + esc(d.tierName || '') + ')</div>';
     h += '<div class="sub">🔥 стрик ' + d.streak + ' · лучший ' + d.best + ' · ✅' + d.okReports + ' ❌' + d.fails + '</div>';
-    h += '<div class="sub">👥 друзей ' + d.friends + ' · 🎯 челленджей ' + d.chCount + ' (активных ' + d.chActive + ') · ✅ привычек ' + d.habits + '</div>';
+    if (d.ci) h += '<div class="sub">🔥 чек-ин: серия ' + d.ci.streak + ' · лучшая ' + d.ci.best + ' · всего ' + d.ci.total + ' · посл. ' + esc(d.ci.last || '—') + '</div>';
+    h += '<div class="sub">👥 друзей ' + d.friends + ' · 🎯 челленджей ' + d.chCount + ' (активных ' + d.chActive + (d.stoppedCount ? ', остановленных ' + d.stoppedCount : '') + ') · ✅ привычек ' + d.habits + '</div>';
     h += '<div class="sub">🏆 рейтинг: ' + (d.inLb ? 'да, «' + esc(d.nick) + '»' : 'нет') + ' · статус: ' + esc(d.status) + '</div>';
+    if (d.banReason) h += '<div class="sub">⛔ причина бана: ' + esc(d.banReason) + '</div>';
     if (d.refId) h += '<div class="sub">🔗 Пришёл от: <b>' + esc(d.refName || '?') + '</b> <span class="sub">(id ' + esc(d.refId) + ')</span>' + (d.refWhen ? ' · ' + esc(d.refWhen) : '') + ' <button class="btn small sec" onclick="openLink(' + q(d.refLink || '') + ')">TG ↗</button> <button class="btn small sec" onclick="admUserById(' + q(d.refId) + ')">Реферал</button></div>';
     else h += '<div class="sub">🔗 Рефка: не зафиксирована — зашёл без fr_-ссылки или раньше трекера</div>';
+    h += '<button class="btn small sec" style="margin-top:8px" onclick="admDetailToggle(' + q(d.id) + ')">🔍 Подробнее об игроке</button>';
+    h += '<div id="admDetailBox"></div>';
+    if (d.stoppedCount > 0) h += '<button class="btn small green" style="margin-top:6px" onclick="admRestoreChallenges(' + q(d.id) + ')">↩ Вернуть остановленные (' + d.stoppedCount + ')</button>';
+    if (d.trashTs && !d.trashUsed) h += '<div class="sub" style="margin-top:6px">🗑 Снимок перед сбросом: ' + esc(admFmtTs(d.trashTs)) + ' <button class="btn small green" onclick="admRestorePlayer(' + q(d.id) + ')">↩ Восстановить профиль</button></div>';
+    else if (d.trashTs && d.trashUsed) h += '<div class="sub" style="margin-top:6px">🗑 Снимок перед сбросом уже использован для восстановления</div>';
+    h += '<div class="card" style="margin-top:8px"><div class="sub"><b>💰 Компенсация</b> — пишется в журнал, можно откатить</div>';
+    h += '<label class="sub">XP<input class="input" id="cpXp" type="number" inputmode="numeric" value="' + (d.xp || 0) + '"></label>';
+    h += '<label class="sub">Серия чек-ина<input class="input" id="cpStreak" type="number" inputmode="numeric" value="' + (d.ci ? d.ci.streak : 0) + '"></label>';
+    h += '<label class="sub">Лучшая серия<input class="input" id="cpBest" type="number" inputmode="numeric" value="' + (d.ci ? d.ci.best : 0) + '"></label>';
+    h += '<label class="sub">Всего чек-инов<input class="input" id="cpTotal" type="number" inputmode="numeric" value="' + (d.ci ? d.ci.total : 0) + '"></label>';
+    h += '<button class="btn small sec" onclick="admCompensate(' + q(d.id) + ')">Применить компенсацию</button></div>';
     if (d.banned) h += '<button class="btn small green" style="margin-top:6px" onclick="admUnban(' + q(d.id) + ')">✅ Разбанить</button>';
     else h += '<div class="segbtns" style="margin-top:8px"><button onclick="admBanId(' + q(d.id) + ',1)">⏳ 1 день</button><button onclick="admBanId(' + q(d.id) + ',3)">⏳ 3 дня</button><button onclick="admBanId(' + q(d.id) + ',7)">⏳ 7 дней</button><button onclick="admBanId(' + q(d.id) + ',0)">🚫 Навсегда</button></div>';
-    h += '<button class="btn small red" style="margin-top:8px" onclick="admReset(' + q(d.id) + ',' + q(d.name) + ')">🔄 Сбросить в нового игрока</button>';
+    h += '<div style="margin-top:12px;border:1px solid #c33;border-radius:10px;padding:10px"><div class="sub" style="color:#c33"><b>⚠ Опасная зона</b></div><button class="btn small red" style="margin-top:6px" onclick="admReset(' + q(d.id) + ',' + q(d.name) + ')">🔄 Сбросить в нового игрока</button><div class="sub">Перед сбросом сохраняется снимок в корзину — профиль можно восстановить.</div></div>';
+    h += '<div class="section-title">🕘 История по игроку</div><div id="admHistBox"><div class="sub">Загрузка…</div></div>';
     h += '</div>';
     box.innerHTML = deEmoji(h);
+    admHistLoad(d.id);
   }).catch(fail);
 }
 function admBanId(id, days){
@@ -1878,18 +1901,180 @@ function admBanId(id, days){
       admUser(); renderAdmin();
     }).catch(fail);
   };
-  if (days === 0) tg.showConfirm('Забанить игрока навсегда?', function(ok){ if (ok) doIt(); });
+  if (days === 0) tg.showConfirm('Забанить игрока навсегда?\n\nЕго активные челленджи будут ОСТАНОВЛЕНЫ. После разбана их можно вернуть кнопкой «Вернуть остановленные» в карточке — пропущенные дни простятся.', function(ok){ if (ok) doIt(); });
   else doIt();
 }
 function admReset(id, name){
-  tg.showConfirm('Сбросить игрока «' + name + '» (id ' + id + ') в нового?\n\nУдалятся все челленджи с ним, привычки, чек-ин, рейтинг, друзья и бан. При следующем открытии приложения игрок увидит обучение.', function(ok){
+  var execute = function(){
+    tg.showConfirm('Сбросить игрока «' + name + '» (id ' + id + ') в нового?\n\nУдалятся все челленджи с ним, привычки, чек-ин, рейтинг, друзья и бан. При следующем открытии приложения игрок увидит обучение. Перед сбросом сохранится снимок в корзину — профиль можно восстановить.', function(ok){
+      if (!ok) return;
+      api('maAdminReset', id).then(function(d){
+        if (!d.ok) { toast(d.error); return; }
+        toast('✅ Игрок сброшен в нового');
+        admUser(); renderAdmin();
+      }).catch(fail);
+    });
+  };
+  if (window.prompt) {
+    var v = prompt('Сброс игрока «' + name + '». Введи его ID (' + id + ') для подтверждения:', '');
+    if (v === null) return;
+    if (String(v).trim() !== String(id)) { toast('ID не совпадает — сброс отменён'); return; }
+    execute();
+  } else execute();
+}
+function admFmtTs(ts){
+  var d = new Date(Number(ts));
+  return d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
+function admLogRow(e){
+  var labels = { ban_timed: '⏳ Бан (временный)', ban_forever: '🚫 Бан навсегда', unban_manual: '✅ Разбан вручную', unban_auto: '✅ Разбан по сроку', stop_challenge: '⛔ Остановлен челлендж', restore_challenges: '↩ Возвращены челленджи', reset_player: '🔄 Сброс профиля', restore_player: '↩ Восстановлен профиль', compensate: '💰 Компенсация', broadcast: '📢 Рассылка', cleanup: '🧹 Очистка вызовов', friendfx_seed: '🌱 Seed дружб (p50)' };
+  var t = labels[e.action] || e.action;
+  if (e.action && e.action.indexOf('undo_') === 0) t = '↩ Откат: ' + (labels[e.action.slice(5)] || e.action.slice(5));
+  var who = e.targetName ? ' → ' + e.targetName : '';
+  var extra = '';
+  if (e.details) {
+    if (e.details.title) extra = ' «' + e.details.title + '»';
+    else if (e.details.reason) extra = ' · ' + String(e.details.reason).slice(0, 40);
+    else if (e.action === 'broadcast' && e.details.sent != null) extra = ' · отправлено ' + e.details.sent + '/' + e.details.total;
+    else if (e.action === 'compensate') extra = ' · XP ' + e.details.oldXp + '→' + e.details.newXp;
+    else if (e.action === 'restore_challenges' && e.details.chIds) extra = ' · челленджей: ' + e.details.chIds.length;
+  }
+  var h = '<div class="sub" style="margin:4px 0">' + esc(admFmtTs(e.ts)) + ' · ' + esc(t) + esc(who) + esc(extra) + (e.actor === 'system' ? ' · авто' : '');
+  if (e.hasUndo) h += ' <button class="btn small sec" onclick="admUndo(' + q(e.id) + ')">↩ Откатить</button>';
+  if (e.undone) h += ' <span class="sub">(отменено)</span>';
+  h += '</div>';
+  return h;
+}
+function admUndo(entryId){
+  tg.showConfirm('Откатить это действие?', function(ok){
     if (!ok) return;
-    api('maAdminReset', id).then(function(d){
+    api('maAdminUndo', entryId).then(function(d){
       if (!d.ok) { toast(d.error); return; }
-      toast('✅ Игрок сброшен в нового');
-      admUser(); renderAdmin();
+      toast('↩ Действие откачено');
+      if (S.admUid) admUserById(S.admUid); else renderAdmin();
     }).catch(fail);
   });
+}
+function admHistLoad(id){
+  var box = document.getElementById('admHistBox');
+  if (!box) return;
+  api('maAdminLogFor', id).then(function(d){
+    var b2 = document.getElementById('admHistBox');
+    if (!b2) return;
+    if (!d.ok || !d.items || !d.items.length) { b2.innerHTML = deEmoji('<div class="sub">Пока пусто</div>'); return; }
+    var h = '';
+    for (var i = 0; i < d.items.length; i++) h += admLogRow(d.items[i]);
+    b2.innerHTML = deEmoji(h);
+  }).catch(function(){ var b3 = document.getElementById('admHistBox'); if (b3) b3.innerHTML = ''; });
+}
+function admRestorePlayer(id){
+  tg.showConfirm('Восстановить профиль из снимка перед сбросом?\n\nЕсли игрок уже набрал новый прогресс после сброса — сервер заблокирует восстановление.', function(ok){
+    if (!ok) return;
+    api('maAdminRestorePlayer', id).then(function(d){
+      if (!d.ok) { toast(d.error); return; }
+      toast('↩ Профиль восстановлен');
+      admUserById(id);
+    }).catch(fail);
+  });
+}
+function admRestoreChallenges(id){
+  tg.showConfirm('Вернуть остановленные челленджи игрока?\n\nПропущенные дни со дня остановки будут отмечены сделанными без XP — серия не прервётся. Оба игрока получат уведомление.', function(ok){
+    if (!ok) return;
+    api('maAdminRestoreChallenges', id).then(function(d){
+      if (!d.ok) { toast(d.error); return; }
+      toast('↩ Челленджи возвращены: ' + d.restored);
+      admUserById(id);
+    }).catch(fail);
+  });
+}
+function admCompensate(id){
+  var v = function(el){ var n = document.getElementById(el); return n ? parseInt(n.value, 10) : NaN; };
+  var xp = v('cpXp'), cs = v('cpStreak'), cb = v('cpBest'), ct = v('cpTotal');
+  if ([xp, cs, cb, ct].some(function(x){ return isNaN(x) || x < 0; })) { toast('Проверь значения компенсации'); return; }
+  var cur = S.admComp || { xp: 0, streak: 0, best: 0, total: 0 };
+  tg.showConfirm('Применить компенсацию?\n\nXP: ' + cur.xp + ' → ' + xp + '\nЧек-ин (серия/лучшая/всего): ' + cur.streak + '/' + cur.best + '/' + cur.total + ' → ' + cs + '/' + cb + '/' + ct + '\n\nДействие пишется в журнал — можно откатить, пока игрок не набрал прогресс поверх.', function(ok){
+    if (!ok) return;
+    api('maAdminCompensate', id, xp, cs, cb, ct).then(function(d){
+      if (!d.ok) { toast(d.error); return; }
+      toast('💰 Компенсация применена');
+      admUserById(id);
+    }).catch(fail);
+  });
+}
+function admDetailStop(chId){
+  tg.showConfirm('Остановить челлендж? Оба игрока получат уведомление.', function(ok){
+    if (!ok) return;
+    api('maAdminChStop', chId).then(function(d){
+      if (!d.ok) { toast(d.error); return; }
+      toast('⛔ Челлендж остановлен');
+      if (S.admUid) admUserById(S.admUid);
+    }).catch(fail);
+  });
+}
+function admDetailToggle(id, force){
+  var box = document.getElementById('admDetailBox');
+  if (!box) return;
+  if (box.dataset.loaded === '1' && !force) { box.innerHTML = ''; box.dataset.loaded = ''; return; }
+  api('maAdminDetail', id).then(function(d){
+    var b2 = document.getElementById('admDetailBox');
+    if (!b2) return;
+    if (!d.ok) { toast(d.error); return; }
+    b2.innerHTML = deEmoji(admDetailHtml(d));
+    b2.dataset.loaded = '1';
+  }).catch(fail);
+}
+function admDetailHtml(d){
+  var p = d.profile || {};
+  var h = '';
+  h += '<div class="section-title">🎯 Челленджи игрока (' + d.challenges.length + ')</div>';
+  if (!d.challenges.length) h += '<div class="empty">Нет челленджей</div>';
+  var stMap = { active: '🟢 активен', offer: '🟡 вызов ждёт', stopped: '⛔ остановлен', cancelled: '🚫 отменён', finished: '🏁 завершён' };
+  for (var ci2 = 0; ci2 < d.challenges.length; ci2++) {
+    var c = d.challenges[ci2];
+    var sm = c.stMe || { ok: 0, cur: 0, best: 0, fail: 0 };
+    var so = c.stOther || { ok: 0, cur: 0, best: 0, fail: 0 };
+    var pct = c.dueElapsed ? Math.min(100, Math.round(100 * sm.ok / c.dueElapsed)) : 0;
+    h += '<div class="card" style="margin-top:6px"><div class="name">' + esc(c.title) + '</div>';
+    h += '<div class="sub">' + esc(stMap[c.status] || c.status) + ' · каждые ' + c.freq + ' дн · всего ' + c.days + ' дн · дедлайн ' + c.dl + ':00</div>';
+    h += '<div class="sub">Соперник: <b onclick="admUserById(' + q(c.otherId) + ')" style="text-decoration:underline;cursor:pointer">' + esc(c.otherName) + '</b></div>';
+    h += '<div class="sub">Игрок: ok ' + sm.ok + ' · серия ' + sm.cur + ' · лучшая ' + sm.best + ' · провалов ' + sm.fail + '</div>';
+    h += '<div class="sub">Соперник: ok ' + so.ok + ' · серия ' + so.cur + ' · лучшая ' + so.best + ' · провалов ' + so.fail + '</div>';
+    h += '<div class="pbar"><i style="width:' + pct + '%"></i></div>';
+    h += '<div class="sub">Выполнено ' + sm.ok + ' из прошедших по расписанию ' + c.dueElapsed + ' (всего по расписанию ' + c.dueTotal + ')</div>';
+    if (c.lastRep) h += '<div class="sub">Последний отчёт игрока: ' + esc(c.lastRep.date || '—') + ' · ' + esc(c.lastRep.st) + (c.lastRep.link ? ' <button class="btn small sec" onclick="openLink(' + q(c.lastRep.link) + ')">Drive ↗</button>' : '') + '</div>';
+    if (c.nextDue) h += '<div class="sub">Следующий по расписанию: ' + esc(c.nextDue) + '</div>';
+    if (c.status === 'active' || c.status === 'offer') h += '<button class="btn small red" onclick="admDetailStop(' + q(c.id) + ')">⛔ Остановить</button>';
+    if (c.status === 'stopped') h += '<button class="btn small green" onclick="admRestoreChallenges(' + q(d.id) + ')">↩ Вернуть челленджи игрока</button>';
+    h += '</div>';
+  }
+  h += '<div class="section-title">🌱 Привычки (' + d.habits.length + ')</div>';
+  if (!d.habits.length) h += '<div class="empty">Нет привычек</div>';
+  for (var hi2 = 0; hi2 < d.habits.length; hi2++) {
+    var hb = d.habits[hi2];
+    h += '<div class="card" style="margin-top:6px"><b>' + esc(hb.title) + '</b><div class="sub">серия ' + hb.streak + ' · лучшая ' + hb.bestStreak + ' · отметок всего ' + hb.marks + ' · последняя ' + esc(hb.lastDate || '—') + ' · сегодня ' + (hb.today ? '✅' : '—') + '</div></div>';
+  }
+  h += '<div class="section-title">🎯 Квесты недели</div>';
+  for (var qi = 0; qi < d.quests.length; qi++) {
+    var qv = d.quests[qi];
+    var qp = qv.goal ? Math.min(100, Math.round(100 * qv.prog / qv.goal)) : 0;
+    h += '<div class="card" style="margin-top:6px"><b>' + esc(qv.title) + '</b> ' + (qv.done ? '✅' : '') + '<div class="sub">' + qv.prog + '/' + qv.goal + ' · награда ' + qv.reward + ' XP</div><div class="pbar"><i style="width:' + qp + '%"></i></div></div>';
+  }
+  h += '<div class="section-title">🏆 Ачивки: ' + d.ach.gotCount + '/' + d.ach.total + '</div>';
+  if (d.ach.got.length) {
+    var achTxt = '';
+    for (var ai2 = 0; ai2 < d.ach.got.length; ai2++) achTxt += (ai2 ? ' · ' : '') + d.ach.got[ai2].icon + ' ' + d.ach.got[ai2].name;
+    h += '<div class="sub">' + esc(achTxt) + '</div>';
+  } else h += '<div class="sub">Пока нет полученных</div>';
+  h += '<div class="section-title">👥 Друзья (' + d.friends.length + ')</div>';
+  if (!d.friends.length) h += '<div class="empty">Нет друзей</div>';
+  for (var fi2 = 0; fi2 < d.friends.length; fi2++) {
+    var fr2 = d.friends[fi2];
+    h += '<div class="card" style="margin-top:6px;cursor:pointer" onclick="admUserById(' + q(fr2.id) + ')"><b>' + esc(fr2.name) + '</b><div class="sub">ур. ' + fr2.lvl + ' · ' + fr2.xp + ' XP · id ' + esc(fr2.id) + '</div></div>';
+  }
+  var stc = p.st || {};
+  h += '<div class="section-title">📊 Счётчики действий</div>';
+  h += '<div class="sub">отчёты ' + (stc.report || 0) + ' · подтверждения ' + (stc.confirm || 0) + ' · победы ' + (stc.win || 0) + ' · финиши ' + (stc.finish || 0) + ' · привычки ' + (stc.habit || 0) + ' · шары ' + (stc.share || 0) + ' · заморозки ' + (stc.freeze || 0) + ' · принято вызовов ' + (stc.accept || 0) + ' · создано ' + (stc.create || 0) + ' · друзей добавлено ' + (stc.friend || 0) + '</div>';
+  return h;
 }
 function admUnban(id){
   api('maAdminUnban', id).then(function(d){
@@ -2104,6 +2289,6 @@ if (!INIT) {
   });
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f5cbda6ae9de4e',t:'MTc5ODE4MDIxNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f5cbda6ae9de4e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fa8012afb35610',t:'MTc5ODIyOTU0Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fa8012afb35610',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
