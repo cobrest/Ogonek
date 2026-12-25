@@ -438,7 +438,7 @@ function renderHome(){
     var mood = moodOf(d);
     var h = '';
     h += '<div class="header"><div class="logo"><span class="flameico">' + SVG.logoFlame + '</span><span class="txt">Огонёк</span></div>';
-    h += '<div class="bell" onclick="go(' + q('challenges') + ')">' + SVG.bell + (d.offers ? '<span class="dot"></span>' : '') + '</div></div>';
+    h += '<div class="bell" onclick="go(' + q('challenges') + ')">' + SVG.bell + ((d.offers || (d.friendReqs && d.friendReqs.length)) ? '<span class="dot"></span>' : '') + '</div></div>';
     var ciStreak = (d.ci && d.ci.streak) || 0;
     var ciBest = (d.ci && d.ci.best) || 0;
     var chipTxt = '';
@@ -446,6 +446,7 @@ function renderHome(){
     if (d.ci && d.ci.freezeAvail) chipTxt += (chipTxt ? ' · ' : '') + '🧊 заморозка доступна';
     h += '<div class="stageA" data-tour="hero"><div class="glowA"></div><div class="bubA">' + moodPhrase(mood, d) + '</div><img src="' + MASCOT + '" class="mascotA mascot mood-' + mood + '" onclick="mascotTap(this)" style="cursor:pointer"><div class="numA"><div class="bigA">' + ciStreak + '</div><div class="labA"><b>дней чек-ина</b><span>подряд · лучшая серия ' + ciBest + '</span></div></div>' + (chipTxt ? '<div><span class="chipA">' + chipTxt + '</span></div>' : '') + '</div>';
     var conf = d.confirmList || [];
+    var freqs = d.friendReqs || [];
     var offs = d.offersList || [];
     var todo = d.todo || [];
     var ciDone = !!(d.ci && d.ci.doneToday);
@@ -453,6 +454,7 @@ function renderHome(){
     var ctaTxt = '', ctaFn = '';
     if (conf.length) { prim = 'conf'; ctaTxt = '📸 Засчитай отчёт: ' + esc(conf[0].from); ctaFn = "go('ch'," + q(conf[0].id) + ")"; }
     else if (offs.length) { prim = 'off'; ctaTxt = '📩 Принять вызов от ' + esc(offs[0].from); ctaFn = "go('ch'," + q(offs[0].id) + ")"; }
+    else if (freqs.length) { prim = 'freq'; ctaTxt = '👥 Заявка в друзья от ' + esc(freqs[0].from); ctaFn = "go('profile')"; }
     else if (!ciDone) { prim = 'ci'; ctaTxt = '🔥 Отметиться сегодня'; ctaFn = 'doCheckin()'; }
     else if (todo.length) { prim = 'todo'; ctaTxt = (todo[0].rework ? '🔧 Исправь отчёт: ' : '📸 Отчитаться: ') + esc(todo[0].title); ctaFn = 'startReport(' + q(todo[0].id) + ')'; }
     else { prim = 'new'; ctaTxt = '⚔️ Новый челлендж'; ctaFn = "go('newch')"; }
@@ -462,6 +464,7 @@ function renderHome(){
     for (ri = (prim === 'conf' ? 1 : 0); ri < conf.length; ri++) h += '<div class="hrow tap" style="margin-top:8px" onclick="go(' + q('ch') + ',' + q(conf[ri].id) + ')"><div class="grow"><div class="hname">📸 «' + esc(conf[ri].title) + '»</div><div class="hsub">' + esc(conf[ri].from) + ' ждёт подтверждения</div></div><div class="chev">›</div></div>';
     for (ri = (prim === 'off' ? 1 : 0); ri < offs.length; ri++) h += '<div class="hrow tap" style="margin-top:8px" onclick="go(' + q('ch') + ',' + q(offs[ri].id) + ')"><div class="grow"><div class="hname">📩 Вызов от ' + esc(offs[ri].from) + '</div><div class="hsub">«' + esc(offs[ri].title) + '»</div></div><div class="chev">›</div></div>';
     if (!offs.length && d.offers) h += '<div class="hrow tap" style="margin-top:8px" onclick="go(' + q('challenges') + ')"><div class="grow"><div class="hname">📩 Тебя вызывают на слабо! · ' + d.offers + '</div></div><div class="chev">›</div></div>';
+    for (ri = (prim === 'freq' ? 1 : 0); ri < freqs.length; ri++) h += '<div class="hrow tap" style="margin-top:8px" onclick="go(' + q('profile') + ')"><div class="grow"><div class="hname">👥 Заявка в друзья от ' + esc(freqs[ri].from) + '</div><div class="hsub">нажми, чтобы принять или отклонить</div></div><div class="chev">›</div></div>';
     if (!ciDone && prim !== 'ci') h += '<div class="hrow tap" style="margin-top:8px" onclick="doCheckin()"><div class="grow"><div class="hname">🔥 Чек-ин сегодня</div><div class="hsub">серия: ' + ((d.ci && d.ci.streak) || 0) + ' дн.' + ((d.ci && d.ci.freezeAvail) ? ' · 🧊 заморозка доступна' : '') + '</div></div><div class="chev">›</div></div>';
     if (ciDone) h += '<div class="hrow" style="margin-top:8px"><div class="grow"><div class="hname">✅ Чек-ин сделан</div><div class="hsub">серия: ' + d.ci.streak + ' дн. 🔥</div></div></div>';
     for (ri = (prim === 'todo' ? 1 : 0); ri < todo.length; ri++) h += '<div class="hrow" style="margin-top:8px"><div class="grow"><div class="hname">' + esc(todo[ri].title) + '</div><div class="hsub">' + (todo[ri].rework ? '🔧 на исправлении' : 'нужен отчёт') + '</div></div><button class="btn small" onclick="startReport(' + q(todo[ri].id) + ')">📸</button></div>';
@@ -980,18 +983,39 @@ function addFriendById(){
   var v = inp ? inp.value.replace(/\s+/g, '') : '';
   if (!/^\d+$/.test(v)) { toast('Введи числовой ID друга — он виден в его профиле'); return; }
   hap();
-  api('maFriendAdd', v).then(function(d){
-    if (!d.ok) { toast(d.error || 'Не получилось добавить'); return; }
-    toast(d.already ? 'Этот игрок уже у тебя в друзьях' : '🎉 Друг добавлен!');
-    if (!d.already) achToast(d);
+  api('maFriendRequest', v).then(function(d){
+    if (!d.ok) { toast(d.error || 'Не получилось отправить заявку'); return; }
+    if (d.already) toast('Этот игрок уже у тебя в друзьях');
+    else if (d.accepted) { toast('🎉 Теперь вы друзья!'); achToast(d); }
+    else if (d.duplicate) toast('Заявка уже отправлена — ждём ответа');
+    else toast('📩 Заявка отправлена' + (d.name ? ' игроку ' + d.name : ''));
     renderProfile();
   }).catch(fail);
+}
+function freqAct(fromId, act){
+  hap();
+  api('maFriendReqAction', fromId, act).then(function(d){
+    if (!d.ok) { toast(d.error || 'Ошибка'); return; }
+    toast(act === 'accept' ? '🎉 Теперь вы друзья!' : 'Заявка отклонена');
+    if (act === 'accept') achToast(d);
+    renderProfile();
+  }).catch(fail);
+}
+function removeFriend(fid){
+  tg.showConfirm('Убрать этого игрока из друзей?', function(ok){
+    if (!ok) return;
+    api('maFriendRemove', fid).then(function(d){
+      if (!d.ok) { toast(d.error || 'Ошибка'); return; }
+      toast('Друг удалён из списка');
+      go('profile');
+    }).catch(fail);
+  });
 }
 
 function renderProfile(){
   loading();
-  Promise.all([api('maHome'), api('maFriends')]).then(function(res){
-    var d = res[0], fr = res[1];
+  Promise.all([api('maHome'), api('maFriends'), api('maFriendRequests')]).then(function(res){
+    var d = res[0], fr = res[1], frq = res[2] || {};
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     S.me = d.me;
     S.profStats = { ci: d.ci ? d.ci.streak : 0, ciTotal: d.ci ? d.ci.total : 0, best: d.best };
@@ -1012,7 +1036,16 @@ function renderProfile(){
       d.me.ach.forEach(function(a){ h += '<div class="stat" style="' + (a.got ? '' : 'opacity:.45;filter:grayscale(1)') + '"><div style="font-size:26px">' + a.icon + '</div><div class="v" style="font-size:12px">' + esc(a.name) + '</div><div class="l">' + esc(a.desc) + '</div></div>'; });
       h += '</div>';
     }
+    if (frq.incoming && frq.incoming.length) {
+      h += '<div class="section-title">📩 Заявки в друзья</div>';
+      frq.incoming.forEach(function(rq){
+        h += '<div class="list-item"><img class="ava" src="' + (rq.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(rq.name) + '</div><div class="sub">хочет добавить тебя в друзья</div></div><button class="btn small green" onclick="freqAct(' + q(rq.id) + ',' + q('accept') + ')">✅ Принять</button><button class="btn small sec" onclick="freqAct(' + q(rq.id) + ',' + q('reject') + ')">❌</button></div>';
+      });
+    }
     h += '<div class="gcard" data-tour="friendid"><b>🆔 Друг по ID — без ссылки</b><div class="sub" style="margin:6px 0 10px">Твой ID: <b style="color:var(--amber)">' + esc(d.me.id) + '</b> — это твой Telegram ID. Отправь его другу (кнопка ниже скопирует), а его ID введи в поле здесь, чтобы добавить самому.</div><button class="btn sec" onclick="copyMyId()">🔗 Скопировать мой ID</button><input class="input" id="friendIdInp" inputmode="numeric" placeholder="ID друга, например 1437850743"><button class="btn" onclick="addFriendById()">➕ Добавить друга по ID</button></div>';
+    if (frq.outgoing && frq.outgoing.length) {
+      h += '<div class="sub" style="margin:-4px 2px 12px">⏳ Ждёт ответа: ' + esc(frq.outgoing.map(function(o){ return o.name; }).join(', ')) + '</div>';
+    }
     h += '<div class="section-title" data-tour="friends">👥 Друзья</div>';
     if (!fr.items.length) h += '<div class="empty">Пока нет друзей — пригласи первого!</div>';
     for (var i = 0; i < fr.items.length; i++) {
@@ -1046,6 +1079,8 @@ function renderFriend(fid){
     h += '<div class="stat"><div class="v">' + d.okReports + '</div><div class="l">отчётов ✅</div></div>';
     h += '<div class="stat"><div class="v">' + d.common + '</div><div class="l">челленджей с тобой</div></div>';
     h += '</div></div>';
+    h += '<div class="card"><h3>👥 Дружба</h3><div class="sub">Убрать игрока из друзей у обоих. Активные челленджи между вами это не остановит.</div>';
+    h += '<button class="btn sec" onclick="removeFriend(' + q(d.id) + ')">💔 Убрать из друзей</button></div>';
     h += '<div class="card"><h3>🚩 Пожаловаться</h3><div class="sub">Модератор рассмотрит жалобу</div>';
     h += '<input class="input" id="whyInp" maxlength="200" placeholder="Что не так? (необязательно)">';
     h += '<button class="btn sec" onclick="sendComplaint(' + q(d.id) + ')">Отправить жалобу</button></div>';
@@ -1521,7 +1556,7 @@ var TOUR_STEPS = [
   { route:'rating', sel:'[data-tour="lbtabs"]', mode:'next', title:'Четыре таблицы', text:'«Чек-ин» — серии ежедневных отметок, «Серии сейчас» — живые стрики челленджей, «Рекорды» — лучшие за всё время, «Друзья» — только твоя компания. Участие включается кнопкой выше.' },
   { route:'', sel:'[data-tour="nav-profile"]', mode:'tap', title:'Профиль', text:'Уровень и ранг, ачивки, друзья и настройки. Нажми на вкладку профиля.' },
   { route:'profile', sel:'[data-tour="ach"]', mode:'next', title:'Уровни и ачивки', text:'Опыт начисляется за всё: чек-ины, привычки, отчёты, победы и квесты. Уровень растит ранг — от «Искры» до «Феникса», а рамка в профиле горит всё ярче. Ачивки показывают твои достижения.' },
-  { route:'profile', sel:'[data-tour="friendid"]', mode:'next', title:'Друзья по ID', text:'Без ссылок и QR: в профиле виден твой ID — это твой Telegram ID, он копируется одной кнопкой. Введи ID друга в поле «Добавить друга по ID» — и вы сразу в друзьях друг у друга.' },
+  { route:'profile', sel:'[data-tour="friendid"]', mode:'next', title:'Друзья по ID', text:'Без ссылок и QR: в профиле виден твой ID — это твой Telegram ID, он копируется одной кнопкой. Введи ID друга — ему придёт заявка прямо в приложении: примет или отклонит. Входящие заявки лежат выше, в разделе «Заявки в друзья».' },
   { route:'profile', sel:'[data-tour="friends"]', mode:'next', title:'Друзья', text:'Твои напарники и их стрики. Приглашай новых по ссылке «Пригласить друга» — за приглашённого друга начисляется щедрый опыт.' },
   { route:'profile', sel:'[data-tour="share-btn"]', mode:'next', title:'Поделись результатом', text:'Карточка с твоим стриком и уровнем — для сторис, TikTok и постов. Выиграл челлендж? Делись и победой из карточки челленджа.' },
   { route:'', sel:'[data-tour="nav-home"]', mode:'tap', title:'Главная', text:'Домой — на главный экран. Твоё первое действие дня уже ждёт в блоке «Сегодня».' },
@@ -1624,6 +1659,6 @@ if (!INIT) {
   });
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f450cacefedcbc',t:'MTc5ODE2NDY5MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f450cacefedcbc',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f469ab7be7dcbc',t:'MTc5ODE2NTcxMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f469ab7be7dcbc',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
