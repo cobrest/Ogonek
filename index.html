@@ -386,12 +386,12 @@ function renderHome(){
     if (d.place) h += '<span class="chip fire">#' + d.place + ' в лиге</span>';
     h += '</div>';
     if (d.ci && !d.ci.doneToday) h += '<div class="gcard tap" data-tour="checkin" style="text-align:center" onclick="doCheckin()"><b>🔥 Ежедневный чек-ин</b><div class="sub">Нажми на огонь внизу или сюда — серия подряд дней' + (d.ci && d.ci.freezeAvail ? ' · 🧊 заморозка доступна' : '') + '</div></div>';
-  if (d.quests && d.quests.length) {
+    else if (d.ci && d.ci.doneToday) h += '<div class="gcard" style="text-align:center">✅ Чек-ин сегодня · серия: <b>' + d.ci.streak + ' дн.</b> 🔥</div>';
+    if (d.quests && d.quests.length) {
     h += '<div class="gcard"><b>🎯 Квесты недели</b>';
     d.quests.forEach(function(q){ var pct = Math.min(100, Math.round(100 * q.prog / q.goal)); h += '<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + (q.done ? '✅ ' : '') + q.title + '</span><span class="sub">' + q.prog + '/' + q.goal + ' · +' + q.reward + ' exp</span></div><div style="height:8px;border-radius:99px;background:rgba(255,255,255,.12);margin-top:4px"><i style="display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb03a,#ff5e3a);width:' + pct + '%"></i></div></div>'; });
     h += '</div>';
   }
-    else if (d.ci && d.ci.doneToday) h += '<div class="gcard" style="text-align:center">✅ Чек-ин сегодня · серия: <b>' + d.ci.streak + ' дн.</b> 🔥</div>';
     if (d.confirmList) for (var ci2 = 0; ci2 < d.confirmList.length; ci2++) { var cf = d.confirmList[ci2]; h += '<div class="gcard tap" style="border-color:var(--fire2)" onclick="go(' + q('ch') + ',' + q(cf.id) + ')"><b>📸 «' + esc(cf.title) + '» — отчёт ждёт проверки</b><div class="sub">' + esc(cf.from) + ' прислал отчёт · нажми, чтобы засчитать</div></div>'; }
     if (d.offersList && d.offersList.length) { for (var oi = 0; oi < d.offersList.length; oi++) { var of = d.offersList[oi]; h += '<div class="gcard tap" style="border-color:var(--fire2)" onclick="go(' + q('ch') + ',' + q(of.id) + ')"><b>📩 Вызов от ' + esc(of.from) + '</b><div class="sub">«' + esc(of.title) + '» · нажми, чтобы принять</div></div>'; } }
     else if (d.offers) h += '<div class="gcard" style="border-color:var(--fire2)" onclick="go(' + q('challenges') + ')"><b>📩 Тебя вызывают на слабо! · ' + d.offers + '</b></div>';
