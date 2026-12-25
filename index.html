@@ -705,20 +705,27 @@ function openHomeIcon(){
   var old = document.getElementById('homeIconOv'); if (old) old.remove();
   var plat = '';
   try { plat = (Telegram.WebApp && Telegram.WebApp.platform) || ''; } catch(e) {}
-  var steps = '1. Нажми кнопку ниже — откроется «Огонёк» в браузере.\n2. В меню браузера выбери «Добавить на главный экран».\n3. Готово: ярлык открывает «Огонёк» в Telegram.';
-  if (plat === 'ios') steps = '1. Нажми кнопку ниже — откроется «Огонёк» в браузере.\n2. Нажми «Поделиться» (квадрат со стрелкой) → «На экран „Домой“» → «Добавить».\n3. Готово: иконка открывает «Огонёк» в Telegram.';
-  else if (plat === 'android') steps = '1. Нажми кнопку ниже — откроется «Огонёк» в браузере.\n2. Нажми ⋮ в правом верхнем углу браузера → «Добавить на главный экран» (или «Установить приложение»).\n3. Готово: ярлык открывает «Огонёк» в Telegram.';
+  var steps = '1. Нажми кнопку «Страница установки» ниже — откроется страница «Огонька» в твоём браузере.\n2. В меню браузера выбери «Добавить на главный экран» (или «Установить приложение»).\n3. Готово: значок с огоньком будет открывать «Огонёк» в Telegram в один тап.';
+  if (plat === 'ios') steps = '1. Нажми кнопку «Страница установки» ниже — откроется страница «Огонька».\n2. Если страница открылась внутри Telegram и меню браузера нет — скопируй ссылку кнопкой ниже и открой её в Safari.\n3. В Safari: «Поделиться» → «На экран „Домой“» → «Добавить». Значок с огоньком готов.';
+  else if (plat === 'android') steps = '1. Нажми кнопку «Страница установки» ниже — откроется страница «Огонька» в браузере.\n2. В меню браузера ⋮ выбери «Добавить на главный экран» (или «Установить приложение»).\n3. Готово: значок с огоньком будет открывать «Огонёк» в Telegram в один тап.\n\nБыстрый вариант: наверху Telegram нажми ⋮ — если там есть «Добавить на главный экран», он создаст ярлык прямо в мини-апп (иконка может быть аватаркой бота).';
   var ov = document.createElement('div');
   ov.id = 'homeIconOv';
   ov.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px');
   ov.innerHTML = '<div style="background:#1b1b22;border-radius:20px;padding:22px;max-width:420px;width:100%;color:#fff">' +
     '<div style="font-size:19px;font-weight:700;margin-bottom:10px">📱 Иконка на главный экран</div>' +
-    '<div style="font-size:14px;line-height:1.55;color:#ddd">Самый быстрый путь: нажми ⋮ (три точки) в правом верхнем углу шапки Telegram — в новых версиях там есть пункт «Добавить на главный экран», иконка будет фирменной с огоньком.</div>' +
+    '<div style="font-size:14px;line-height:1.55;color:#ddd">Честно: мини-апп живёт внутри Telegram, отдельное приложение из него не сделать. Значок будет вести сразу в «Огонёк» внутри Telegram — это вход в один тап с домашнего экрана, без поиска бота в чатах.</div>' +
     '<div style="font-size:14px;line-height:1.55;margin-top:12px;white-space:pre-line">' + steps + '</div>' +
-    '<button class="btn" style="margin-top:16px" onclick="tg.openLink(\'https://t.me/nashogonek_bot/ogonek\')">🔥 Открыть «Огонёк»</button>' +
+    '<button class="btn" style="margin-top:16px" onclick="tg.openLink(\'https://cobrest.github.io/Ogonek/go.html\')">🔥 Страница установки — открыть в браузере</button>' +
+    '<button class="btn sec" style="margin-top:10px" onclick="copyGoLink()">🔗 Скопировать ссылку для браузера</button>' +
     '<button class="btn sec" style="margin-top:10px" onclick="document.getElementById(\'homeIconOv\').remove()">Закрыть</button></div>';
   ov.addEventListener('click', function(e){ if (e.target === ov) ov.remove(); });
   document.body.appendChild(ov);
+}
+function copyGoLink(){
+  var url = 'https://cobrest.github.io/Ogonek/go.html';
+  try {
+    navigator.clipboard.writeText(url).then(function(){ toast('🔗 Ссылка скопирована — вставь её в браузере'); }, function(){ toast(url); });
+  } catch(e) { toast(url); }
 }
 
 function openProfileShare() {
@@ -1617,5 +1624,5 @@ if (!INIT) {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f3f1d6095ff6eb',t:'MTc5ODE2MDgwMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f3f1d6095ff6eb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f3fa256d0ef6eb',t:'MTc5ODE2MTE0Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f3fa256d0ef6eb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
