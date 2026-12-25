@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Огонёк — ярлык приложения</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#2a124f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Огонёк">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;background:linear-gradient(180deg,#2a124f 0%,#160a2e 55%,#0b0b0f 100%);color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+  .box{max-width:400px;width:100%}
+  .ico{width:132px;height:132px;border-radius:30px;box-shadow:0 18px 50px rgba(255,110,20,.35);margin:0 auto 20px;display:block}
+  h1{font-size:30px;font-weight:900;margin-bottom:10px;background:linear-gradient(90deg,#ffd23e,#ff5e3a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  p{color:#d8d8e2;line-height:1.55;font-size:15px;margin-bottom:14px}
+  .hint{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.55;color:#e8e8f0;margin-bottom:18px;text-align:left}
+  .btn{display:block;background:linear-gradient(90deg,#ffb03a,#ff5e3a);color:#1d0f02;font-weight:800;font-size:17px;text-decoration:none;border-radius:16px;padding:16px;margin-top:6px}
+  .btn:active{opacity:.8}
+  .small{font-size:12px;color:#9a9aa8;margin-top:14px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="box">
+  <img class="ico" src="icon-512.png" alt="Огонёк">
+  <h1>Огонёк</h1>
+  <p>Челленджи с друзьями на слабо, стрики, уровни и ачивки 🔥</p>
+  <div class="hint">📱 <b>Иконка на главный экран:</b> в меню браузера (⋮ справа вверху) выбери «Добавить на главный экран» или «Установить приложение». Появится значок с огоньком — он открывает «Огонёк» в Telegram в один тап.</div>
+  <a class="btn" href="https://t.me/nashogonek_bot/ogonek">🔥 Открыть «Огонёк»</a>
+  <div class="small">Мини-апп живёт внутри Telegram, поэтому значок ведёт сразу в него — это самый быстрый вход с домашнего экрана телефона.</div>
+</div>
+<script>
+(function () {
+  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
+  if (!standalone) return;
+  var target = 'https://t.me/nashogonek_bot/ogonek';
+  try {
+    location.href = 'intent://t.me/nashogonek_bot/ogonek#Intent;scheme=https;package=org.telegram.messenger;S.browser_fallback_url=' + encodeURIComponent(target) + ';end';
+  } catch (e) {
+    location.href = target;
+  }
+  setTimeout(function () { location.href = target; }, 1800);
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f3fc36cdd8f6eb',t:'MTc5ODE2MTIyNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f3fc36cdd8f6eb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
