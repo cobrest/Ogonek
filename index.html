@@ -759,6 +759,18 @@ function markHabit(idx, fromHome){
 }
 
 /* ---------- челленджи ---------- */
+function openProof(url, kind){
+  if (!url) return;
+  if (kind === 'video') { openLink(url); return; }
+  var old = document.getElementById('proofOv'); if (old) old.remove();
+  var ov = document.createElement('div');
+  ov.id = 'proofOv';
+  ov.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px');
+  ov.innerHTML = '<img src="' + url + '" style="max-width:100%;max-height:82vh;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6)"><div style="color:#ccc;font-size:13px;margin-top:12px">Нажми в любом месте, чтобы закрыть</div>';
+  ov.addEventListener('click', function(){ ov.remove(); });
+  document.body.appendChild(ov);
+}
+
 function renderChallenges(){
   loading();
   api('maChallenges').then(function(d){
@@ -832,9 +844,9 @@ function renderCh(id){
     if (d.partnerPending) {
       var pp = d.partnerPending;
       h += '<div class="gcard"><b>📸 Отчёт напарника ждёт проверки</b>';
-      if (pp.thumb) h += '<img class="proofimg" src="' + pp.thumb + '" onclick="openLink(' + q(pp.link || pp.thumb) + ')" onerror="this.style.display=\'none\'">';
-      else if (pp.kind === 'video') h += '<div class="feedvid" style="width:100%;height:120px;font-size:44px;margin-top:8px"' + (pp.link ? ' onclick="openLink(' + q(pp.link) + ')"' : '') + '>🎬</div><div class="sub" style="margin-top:4px">Видео' + (pp.link ? ' — нажми, чтобы открыть' : ' — смотри в чате бота') + '</div>';
-      else h += '<div class="sub" style="margin-top:6px">Доказательство — в чате бота (или видео большое для загрузки)</div>';
+      if (pp.thumb) h += '<img class="proofimg" src="' + pp.thumb + '" onclick="openProof(' + q(pp.link || pp.thumb) + ',' + q(pp.kind || 'photo') + ')" onerror="this.style.display=\'none\'">';
+      else if (pp.kind === 'video') h += '<div class="feedvid" style="width:100%;height:120px;font-size:44px;margin-top:8px"' + (pp.link ? ' onclick="openLink(' + q(pp.link) + ')"' : '') + '>🎬</div><div class="sub" style="margin-top:4px">Видео' + (pp.link ? ' — нажми, чтобы открыть' : '') + '</div>';
+      else h += '<div class="sub" style="margin-top:6px">Отчёт без превью — обнови страницу, если он не показался</div>';
       h += '<div class="kbd"><button class="btn small green" onclick="chAct(' + q(c.id) + ',' + q('confirm') + ')">✅ Засчитать</button>';
       h += '<button class="btn small red" onclick="rejOpen()">❌ Не засчитано</button></div>';
       h += '<div id="rejBox" style="display:none;margin-top:8px"><textarea class="input" id="rejText" maxlength="500" placeholder="Что не так? Напарник сможет прислать исправленное фото до дедлайна"></textarea><button class="btn small" onclick="chRejSend(' + q(c.id) + ')">Отправить отказ</button> <button class="btn small ghost" onclick="rejClose()">Отмена</button></div>';
@@ -870,7 +882,7 @@ function renderCh(id){
         var f = d.feed[i];
         var mark = f.st === 'ok' ? '✅' : (f.st === 'fail' ? '❌' : (f.st === 'no' ? '🚫' : (f.st === 'rework' ? '🔧' : '⏳')));
         var media = '';
-        if (f.thumb) media = '<img class="feedimg" src="' + f.thumb + '" onclick="openLink(' + q(f.link || f.thumb) + ')" onerror="this.style.display=\'none\'">';
+        if (f.thumb) media = '<img class="feedimg" src="' + f.thumb + '" onclick="openProof(' + q(f.link || f.thumb) + ',' + q(f.kind || 'photo') + ')" onerror="this.style.display=\'none\'">';
         else if (f.kind === 'video') media = '<div class="feedvid"' + (f.link ? ' onclick="openLink(' + q(f.link) + ')"' : '') + '>🎬</div>';
         else if (f.kind === 'photo') media = '<div class="sub">📸</div>';
         h += '<div class="feed-item"><div>' + mark + '</div><div style="flex:1"><b>' + (f.mine ? 'Ты' : esc(f.who)) + '</b> · день ' + (f.d + 1);
@@ -1682,6 +1694,6 @@ if (!INIT) {
   });
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f479804ae4dcbc',t:'MTc5ODE2NjM1OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f479804ae4dcbc',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f4855cbfcadcbc',t:'MTc5ODE2Njg0NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f4855cbfcadcbc',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
