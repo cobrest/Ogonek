@@ -234,6 +234,10 @@ body.fs .nav{padding-bottom:calc(12px + var(--fsb,0px))}
 textarea.input{height:84px;resize:vertical}
 @keyframes ciPop{0%{transform:scale(1)}40%{transform:scale(1.35) rotate(-4deg)}100%{transform:scale(1)}}
 .ci-pop{animation:ciPop .45s ease}
+
+.chipsline{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:#242432;border-radius:999px;padding:4px 10px;font-size:12px;color:#f2f2f5}
+.idcode{background:#101017;border:1px solid #333344;border-radius:8px;padding:3px 9px;font-family:ui-monospace,monospace;font-size:12px;color:#ffb020;font-weight:700}
 </style>
 </head>
 <body>
@@ -1068,7 +1072,7 @@ function renderChallenges(){
     }
     var h = '<h2>⚔️ Челленджи</h2>';
     h += '<button class="btn" data-tour="create-ch" style="margin-bottom:14px" onclick="go(' + q('newch') + ')">➕ Создать вызов</button>';
-    if (!d.items.length) h += '<div class="empty">Пока нет челленджей.<br><button class="btn" style="margin-top:10px" onclick="go(' + q('newch') + ')">➕ Создать вызов другу</button></div>';
+    if (!d.items.length) h += '<div class="empty">Пока нет челленджей — создай первый вызов кнопкой выше 👆</div>';
     var k;
     if (groups.offerMe.length) h += '<div class="section-title">📩 Тебя вызывают</div>';
     for (k = 0; k < groups.offerMe.length; k++) {
@@ -1338,44 +1342,58 @@ function renderProfile(){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     S.me = d.me;
     S.profStats = { ci: d.ci ? d.ci.streak : 0, ciTotal: d.ci ? d.ci.total : 0, best: d.best };
+    var achAll = (d.me && d.me.ach) || [];
+    var achGot = achAll.filter(function(a){ return a.got; });
     var h = '<h2>👤 Профиль</h2>';
     h += '<div class="gcard' + lvlCardClass(d.me.lvl) + '"><div class="row"><img class="ava' + lvlFrameClass(d.me.lvl) + '" style="width:56px;height:56px" src="' + ((d.me && d.me.ava) || AVA_A) + '" onerror="this.onerror=null;this.src=AVA_A"><div class="grow"><div class="name" style="font-size:18px">' + esc(d.me.name) + '</div><div class="sub">' + (d.me.isAdmin ? '⚙️ администратор' : 'игрок «Огонька»') + '</div></div></div>';
     h += '<div style="margin-top:6px">' + lvlBadgeHtml(d.me.lvl) + '</div>';
     h += '<div style="max-width:320px;margin:2px auto 0">' + lvlBarHtml(d.me.lvl) + '</div>';
-    h += '<div class="stat-grid" style="margin-top:12px">';
-    h += '<div class="stat"><div class="v">' + d.streak + '</div><div class="l">стрик 🔥</div></div>';
-    h += '<div class="stat"><div class="v">' + d.best + '</div><div class="l">лучшая серия</div></div>';
-    h += '<div class="stat"><div class="v">' + d.okReports + '</div><div class="l">отчётов ✅</div></div>';
-    h += '<div class="stat"><div class="v">' + d.fails + '</div><div class="l">пропусков ❌</div></div>';
-    h += '<div class="stat"><div class="v">' + (d.ci ? d.ci.streak : 0) + '</div><div class="l">чек-ин 🔥</div></div>';
+    h += '<div class="chipsline">';
+    h += '<span class="chip">🔥 стрик ' + d.streak + '</span>';
+    h += '<span class="chip">лучшая ' + d.best + '</span>';
+    h += '<span class="chip">✅ отчётов ' + d.okReports + '</span>';
+    h += '<span class="chip">❌ пропусков ' + d.fails + '</span>';
+    h += '<span class="chip">🔥 чек-ин ' + (d.ci ? d.ci.streak : 0) + '</span>';
     h += '</div></div>';
     h += '<button class="btn" data-tour="share-btn" style="margin-bottom:14px" onclick="openProfileShare()">📸 Поделиться своим результатом</button>';
-    if (d.me && d.me.ach && d.me.ach.length) {
-      h += '<div class="section-title" data-tour="ach">🏆 Ачивки</div><div class="stat-grid">';
-      d.me.ach.forEach(function(a){ h += '<div class="stat" style="' + (a.got ? '' : 'opacity:.45;filter:grayscale(1)') + '"><div style="font-size:26px">' + a.icon + '</div><div class="v" style="font-size:12px">' + esc(a.name) + '</div><div class="l">' + esc(a.desc) + '</div></div>'; });
-      h += '</div>';
-    }
     if (frq.incoming && frq.incoming.length) {
       h += '<div class="section-title">📩 Заявки в друзья</div>';
       frq.incoming.forEach(function(rq){
         h += '<div class="list-item"><img class="ava" src="' + (rq.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(rq.name) + '</div><div class="sub">хочет добавить тебя в друзья</div></div><button class="btn small green" onclick="freqAct(' + q(rq.id) + ',' + q('accept') + ')">✅ Принять</button><button class="btn small sec" onclick="freqAct(' + q(rq.id) + ',' + q('reject') + ')">❌</button></div>';
       });
     }
-    h += '<div class="gcard" data-tour="friendid"><b>🆔 Друг по ID — без ссылки</b><div class="sub" style="margin:6px 0 10px">Твой ID: <b style="color:var(--amber)">' + esc(d.me.id) + '</b> — это твой Telegram ID. Отправь его другу (кнопка ниже скопирует), а его ID введи в поле здесь, чтобы добавить самому.</div><button class="btn sec" onclick="copyMyId()">🔗 Скопировать мой ID</button><input class="input" id="friendIdInp" inputmode="numeric" placeholder="ID друга, например 1437850743"><button class="btn" onclick="addFriendById()">➕ Добавить друга по ID</button></div>';
+    h += '<div class="gcard" data-tour="friendid"><div class="row"><b>🆔 Мой ID</b><span class="idcode">' + esc(d.me.id) + '</span><button class="btn small sec" style="margin-left:auto" onclick="copyMyId()">⧉ Копировать</button></div><div class="sub" style="margin:6px 0 10px">Это твой Telegram ID. Отправь его другу (кнопка выше скопирует), а его ID введи в поле рядом, чтобы добавить самому.</div><div class="row"><input class="input" id="friendIdInp" inputmode="numeric" placeholder="ID друга, например 1437850743" style="flex:1;margin:0"><button class="btn" style="width:auto;margin:0" onclick="addFriendById()">➕ Добавить</button></div></div>';
     if (frq.outgoing && frq.outgoing.length) {
       h += '<div class="sub" style="margin:-4px 2px 12px">⏳ Ждёт ответа: ' + esc(frq.outgoing.map(function(o){ return o.name; }).join(', ')) + '</div>';
     }
-    h += '<div class="section-title" data-tour="friends">👥 Друзья</div>';
+    h += '<div class="section-title" data-tour="friends" style="display:flex;align-items:center">👥 Друзья<button class="btn small sec" style="margin-left:auto" onclick="inviteFriend()">🔗 Пригласить</button></div>';
     if (!fr.items.length) h += '<div class="empty">Пока нет друзей — пригласи первого!</div>';
     for (var i = 0; i < fr.items.length; i++) {
       var f = fr.items[i];
       h += '<div class="list-item tap" onclick="go(' + q('friend') + ',' + q(f.id) + ')"><img class="ava' + lvlFrameClass(f.lvl) + '" src="' + (f.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(f.name) + '</div><div class="sub">стрик ' + f.streak + ' дн. 🔥 · лучший ' + f.best + (f.lvl ? ' · ' + esc(f.lvl.tierName) + ' ур. ' + f.lvl.level : '') + '</div></div><div style="color:var(--hint)">›</div></div>';
     }
-    h += '<div class="gcard"><h3>🔗 Пригласить друга</h3><div class="sub">Отправь другу ссылку — и станете напарниками</div>';
-    h += '<button class="btn" onclick="inviteFriend()">📨 Поделиться ссылкой</button></div>';
+    if (achAll.length) {
+      var lastIcons = achGot.slice(-3).map(function(a){ return a.icon; }).join(' ');
+      h += '<div class="card tap" data-tour="ach" onclick="go(' + q('ach') + ')"><div class="row"><span style="font-size:24px">🏆</span><div class="grow"><b>Ачивки</b> <span style="color:var(--amber);font-weight:800">' + achGot.length + ' из ' + achAll.length + '</span><div class="sub">' + (lastIcons ? 'последние: ' + esc(lastIcons) : 'пока нет полученных — загляни!') + '</div></div><div style="color:var(--hint)">›</div></div></div>';
+    }
     h += '<div class="card tap" onclick="go(' + q('help') + ')">❓ <b>Как играть</b><div class="sub">Правила, отчёты и чек-ин</div></div>';
     h += '<div class="card tap" onclick="go(' + q('support') + ')">💬 <b>Написать админу</b><div class="sub">Вопрос или проблема — ответ придёт в бот</div></div>';
     if (d.me.isAdmin) h += '<div class="gcard" onclick="go(' + q('admin') + ')"><b>⚙️ Админка</b><div class="sub">Статистика, жалобы, переписка</div></div>';
+    view(h);
+  }).catch(fail);
+}
+function renderAch(){
+  loading();
+  api('maHome').then(function(d){
+    if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
+    var ach = (d.me && d.me.ach) || [];
+    var gotN = 0;
+    ach.forEach(function(a){ if (a.got) gotN++; });
+    var h = '<span class="back" onclick="go(' + q('profile') + ')">‹ Назад</span><h2>🏆 Ачивки</h2>';
+    h += '<div class="sub" style="margin-bottom:10px">Получено ' + gotN + ' из ' + ach.length + ' · серые — ещё впереди 🔒</div>';
+    h += '<div class="stat-grid">';
+    ach.forEach(function(a){ h += '<div class="stat" style="' + (a.got ? '' : 'opacity:.45;filter:grayscale(1)') + '"><div style="font-size:26px">' + a.icon + '</div><div class="v" style="font-size:12px">' + esc(a.name) + '</div><div class="l">' + esc(a.desc) + '</div></div>'; });
+    h += '</div>';
     view(h);
   }).catch(fail);
 }
@@ -2136,6 +2154,7 @@ function render(){
   else if (S.route === 'habits') renderHabits();
   else if (S.route === 'rating') renderRating();
   else if (S.route === 'profile') renderProfile();
+  else if (S.route === 'ach') renderAch();
   else if (S.route === 'friend') renderFriend(S.param);
   else if (S.route === 'support') renderSupport();
   else if (S.route === 'admin') renderAdmin();
@@ -2160,10 +2179,10 @@ var TOUR_STEPS = [
   { route:'', sel:'[data-tour="nav-rating"]', mode:'tap', title:'Рейтинг', text:'Здесь соревнуются все: чек-ины, текущие серии, рекорды за всё время и отдельная таблица среди друзей. Нажми на вкладку.' },
   { route:'rating', sel:'[data-tour="lbtabs"]', mode:'next', title:'Четыре таблицы', text:'«Чек-ин» — серии ежедневных отметок, «Серии сейчас» — живые стрики челленджей, «Рекорды» — лучшие за всё время, «Друзья» — только твоя компания. Участие включается кнопкой выше.' },
   { route:'', sel:'[data-tour="nav-profile"]', mode:'tap', title:'Профиль', text:'Уровень и ранг, ачивки, друзья и настройки. Нажми на вкладку профиля.' },
-  { route:'profile', sel:'[data-tour="ach"]', mode:'next', title:'Уровни и ачивки', text:'Опыт начисляется за всё: чек-ины, привычки, отчёты, победы и квесты. Уровень растит ранг — от «Искры» до «Феникса», а рамка в профиле горит всё ярче. Ачивки показывают твои достижения.' },
+  { route:'profile', sel:'[data-tour="share-btn"]', mode:'next', title:'Поделись результатом', text:'Три формата на выбор: чат с Огоньком, ачивка и день самого долгого челленджа. В сторис улетает одной кнопкой.' },
   { route:'profile', sel:'[data-tour="friendid"]', mode:'next', title:'Друзья по ID', text:'Без ссылок и QR: в профиле виден твой ID — это твой Telegram ID, он копируется одной кнопкой. Введи ID друга — ему придёт заявка прямо в приложении: примет или отклонит. Входящие заявки лежат выше, в разделе «Заявки в друзья».' },
   { route:'profile', sel:'[data-tour="friends"]', mode:'next', title:'Друзья', text:'Твои напарники и их стрики. Приглашай новых по ссылке «Пригласить друга» — за приглашённого друга начисляется щедрый опыт.' },
-  { route:'profile', sel:'[data-tour="share-btn"]', mode:'next', title:'Поделись результатом', text:'Три формата на выбор: чат с Огоньком, ачивка и день самого долгого челленджа. В сторис улетает одной кнопкой.' },
+  { route:'profile', sel:'[data-tour="ach"]', mode:'next', title:'Уровни и ачивки', text:'Опыт начисляется за всё: чек-ины, привычки, отчёты, победы и квесты. Уровень растит ранг — от «Искры» до «Феникса», а рамка в профиле горит всё ярче. Ачивки показывают твои достижения.' },
   { route:'', sel:'[data-tour="nav-home"]', mode:'tap', title:'Главная', text:'Домой — на главный экран. Твоё первое действие дня уже ждёт в блоке «Сегодня».' },
   { route:'home', sel:'', mode:'last', title:'Всё, ты готов!', text:'Нажимай на огонь каждый день, держи стрик и не давай другу тебя обойти. Погнали!' }
 ];
@@ -2289,6 +2308,6 @@ if (!INIT) {
   });
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fa8012afb35610',t:'MTc5ODIyOTU0Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fa8012afb35610',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6faa274e8915610',t:'MTc5ODIzMDk1MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6faa274e8915610',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
