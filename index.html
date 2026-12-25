@@ -429,6 +429,28 @@ function moodPhrase(mood, d){
   var n = (d && d.ci && d.ci.streak) || 0;
   return arr[Math.floor(Math.random() * arr.length)].split('{n}').join(n);
 }
+function openNotifs(){
+  var old = document.getElementById('notifOv'); if (old) old.remove();
+  var n = S.notifs || { freqs: [], conf: [], offs: [], todo: [] };
+  var rows = '';
+  function nrow(icon, title, sub, fn){
+    return '<div class="hrow tap" style="margin-bottom:8px" onclick="document.getElementById(\'notifOv\').remove();' + fn + '"><div class="grow"><div class="hname">' + icon + ' ' + title + '</div>' + (sub ? '<div class="hsub">' + sub + '</div>' : '') + '</div><div class="chev">›</div></div>';
+  }
+  (n.freqs || []).forEach(function(f){ rows += nrow('👥', 'Заявка в друзья от ' + esc(f.from), 'принять или отклонить', "go('profile')"); });
+  (n.conf || []).forEach(function(c){ rows += nrow('📸', '«' + esc(c.title) + '» — отчёт ждёт проверки', esc(c.from) + ' прислал отчёт', "go('ch'," + q(c.id) + ")"); });
+  (n.offs || []).forEach(function(o){ rows += nrow('📩', 'Вызов на слабо от ' + esc(o.from), '«' + esc(o.title) + '»', "go('ch'," + q(o.id) + ")"); });
+  (n.todo || []).forEach(function(t){ rows += nrow('📸', '«' + esc(t.title) + '» — нужен отчёт', t.rework ? '🔧 на исправлении' : 'отправь до дедлайна', "go('ch'," + q(t.id) + ")"); });
+  if (!rows) rows = '<div class="sub" style="text-align:center;padding:8px 0 4px">Новых уведомлений нет 🎉<br>Заявки в друзья, вызовы и отчёты появятся здесь.</div>';
+  var ov = document.createElement('div');
+  ov.id = 'notifOv';
+  ov.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:70px 16px 20px');
+  ov.innerHTML = '<div style="background:#1b1b22;border-radius:20px;padding:18px;max-width:420px;width:100%;color:#fff;max-height:75vh;overflow-y:auto">' +
+    '<div style="font-size:18px;font-weight:700;margin-bottom:12px">🔔 Уведомления</div>' + rows +
+    '<button class="btn sec" style="margin-top:6px" onclick="document.getElementById(\'notifOv\').remove()">Закрыть</button></div>';
+  ov.addEventListener('click', function(e){ if (e.target === ov) ov.remove(); });
+  document.body.appendChild(ov);
+}
+
 function renderHome(){
   loading();
   api('maHome').then(function(d){
@@ -437,8 +459,9 @@ function renderHome(){
     S.ci = d.ci;
     var mood = moodOf(d);
     var h = '';
+    S.notifs = { freqs: d.friendReqs || [], conf: d.confirmList || [], offs: d.offersList || [], todo: d.todo || [] };
     h += '<div class="header"><div class="logo"><span class="flameico">' + SVG.logoFlame + '</span><span class="txt">Огонёк</span></div>';
-    h += '<div class="bell" onclick="go(' + q('challenges') + ')">' + SVG.bell + ((d.offers || (d.friendReqs && d.friendReqs.length)) ? '<span class="dot"></span>' : '') + '</div></div>';
+    h += '<div class="bell" onclick="openNotifs()">' + SVG.bell + ((d.offers || (d.confirmList && d.confirmList.length) || (d.friendReqs && d.friendReqs.length)) ? '<span class="dot"></span>' : '') + '</div></div>';
     var ciStreak = (d.ci && d.ci.streak) || 0;
     var ciBest = (d.ci && d.ci.best) || 0;
     var chipTxt = '';
@@ -1659,6 +1682,6 @@ if (!INIT) {
   });
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f469ab7be7dcbc',t:'MTc5ODE2NTcxMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f469ab7be7dcbc',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f479804ae4dcbc',t:'MTc5ODE2NjM1OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f479804ae4dcbc',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
