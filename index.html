@@ -1794,11 +1794,25 @@ function admExtLoad(){
   if (!box) return;
   Promise.all([
     api('maAdminBanList').catch(function(){ return { ok: false }; }),
-    api('maAdminChallenges').catch(function(){ return { ok: false }; })
+    api('maAdminChallenges').catch(function(){ return { ok: false }; }),
+    api('maAdminRefs').catch(function(){ return { ok: false }; })
   ]).then(function(res){
-    var bl = res[0], chs = res[1];
+    var bl = res[0], chs = res[1], refs = res[2];
     var h = '<div class="section-title">👤 Игрок по ID</div>';
     h += '<div class="card"><input class="input" id="admUid" inputmode="numeric" placeholder="Telegram ID игрока"><button class="btn sec" onclick="admUser()">Показать игрока</button><div id="admUserBox"></div></div>';
+    h += '<div class="section-title">🔗 Пришли по рефке</div>';
+    if (refs && refs.ok && refs.items && refs.items.length) {
+      h += '<div class="sub" style="margin-bottom:8px">Всего с рефкой: ' + refs.total + ' · ниже — последние ' + refs.items.length + '</div>';
+      for (var r = 0; r < refs.items.length; r++) {
+        var rf = refs.items[r];
+        var tgLink = rf.un ? 'https://t.me/' + rf.un : 'tg://user?id=' + rf.id;
+        h += '<div class="card"><b>' + esc(rf.name) + '</b> <span class="sub">id ' + esc(rf.id) + '</span>';
+        h += '<div class="sub">от: <b>' + esc(rf.refName || '?') + '</b> <span class="sub">(id ' + esc(rf.refId) + ')</span>' + (rf.refWhen ? ' · ' + esc(rf.refWhen) : '') + '</div>';
+        h += '<div class="kbd" style="margin-top:6px"><button class="btn small sec" onclick="admUserById(' + q(rf.id) + ')">👤 Карточка</button><button class="btn small sec" onclick="openLink(' + q(tgLink) + ')">TG ↗</button></div></div>';
+      }
+    } else {
+      h += '<div class="empty">Пока никто не пришёл по реф-ссылке</div>';
+    }
     h += '<div class="section-title">🚫 Забаненные</div>';
     if (bl.ok && bl.items.length) {
       for (var i = 0; i < bl.items.length; i++) {
@@ -1826,6 +1840,11 @@ function admUser(){
   var inp = document.getElementById('admUid');
   var id = inp ? inp.value.trim() : '';
   if (!id) { toast('Введи ID игрока'); return; }
+  admUserById(id);
+}
+function admUserById(id){
+  var inp = document.getElementById('admUid');
+  if (inp) { inp.value = id; try { inp.scrollIntoView({ block: 'center' }); } catch (e) {} }
   api('maAdminUser', id).then(function(d){
     var box = document.getElementById('admUserBox');
     if (!box) return;
@@ -1834,6 +1853,8 @@ function admUser(){
     h += '<div class="sub">🔥 стрик ' + d.streak + ' · лучший ' + d.best + ' · ✅' + d.okReports + ' ❌' + d.fails + '</div>';
     h += '<div class="sub">👥 друзей ' + d.friends + ' · 🎯 челленджей ' + d.chCount + ' (активных ' + d.chActive + ') · ✅ привычек ' + d.habits + '</div>';
     h += '<div class="sub">🏆 рейтинг: ' + (d.inLb ? 'да, «' + esc(d.nick) + '»' : 'нет') + ' · статус: ' + esc(d.status) + '</div>';
+    if (d.refId) h += '<div class="sub">🔗 Пришёл от: <b>' + esc(d.refName || '?') + '</b> <span class="sub">(id ' + esc(d.refId) + ')</span>' + (d.refWhen ? ' · ' + esc(d.refWhen) : '') + ' <button class="btn small sec" onclick="openLink(' + q(d.refLink || '') + ')">TG ↗</button> <button class="btn small sec" onclick="admUserById(' + q(d.refId) + ')">Реферал</button></div>';
+    else h += '<div class="sub">🔗 Рефка: не зафиксирована — зашёл без fr_-ссылки или раньше трекера</div>';
     if (d.banned) h += '<button class="btn small green" style="margin-top:6px" onclick="admUnban(' + q(d.id) + ')">✅ Разбанить</button>';
     else h += '<div class="segbtns" style="margin-top:8px"><button onclick="admBanId(' + q(d.id) + ',1)">⏳ 1 день</button><button onclick="admBanId(' + q(d.id) + ',3)">⏳ 3 дня</button><button onclick="admBanId(' + q(d.id) + ',7)">⏳ 7 дней</button><button onclick="admBanId(' + q(d.id) + ',0)">🚫 Навсегда</button></div>';
     h += '<button class="btn small red" style="margin-top:8px" onclick="admReset(' + q(d.id) + ',' + q(d.name) + ')">🔄 Сбросить в нового игрока</button>';
@@ -1909,7 +1930,7 @@ function admCleanup(){
 function admExport(){
   api('maAdminExport').then(function(d){
     if (!d.ok) { admSvcSet('<div class="sub">' + esc(d.error) + '</div>'); return; }
-    admSvcSet('<textarea class="input" readonly onclick="this.select()" style="height:150px">' + esc(d.data) + '</textarea><div class="sub">CSV: id,name,joined,seen,banned — тапни по тексту, чтобы скопировать</div>');
+    admSvcSet('<textarea class="input" readonly onclick="this.select()" style="height:150px">' + esc(d.data) + '</textarea><div class="sub">CSV: id,name,joined,seen,banned,ref — тапни по тексту, чтобы скопировать</div>');
   }).catch(fail);
 }
 
@@ -2075,6 +2096,6 @@ if (!INIT) {
   });
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f59ef77e71de4e',t:'MTc5ODE3ODM3OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f59ef77e71de4e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f5c4e28a83de4e',t:'MTc5ODE3OTkzMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f5c4e28a83de4e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
