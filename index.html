@@ -305,6 +305,7 @@ textarea.input{height:84px;resize:vertical}
 .p-cap{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:9px;font-weight:800;letter-spacing:.06em;color:#ffe9c9}
 .p-checks{display:flex;justify-content:center;gap:6px 16px;flex-wrap:wrap;font-size:12.5px;font-weight:700;margin-top:8px;text-align:center}
 .p-checks .ok{color:#4ade80}
+.p-phrase{text-align:center;font-size:14px;font-weight:700;color:#ffd9a8;margin-top:10px;padding:0 6px}
 .p-duo{text-align:center;margin-top:9px;font-size:13px;color:#9a9aa8}
 .p-duo b{color:#fff;font-size:16px}
 .p-smoke{position:absolute;top:26px;width:18px;height:18px;border-radius:50%;background:rgba(160,160,175,.5);filter:blur(7px);animation:smokeUp 3.4s ease-in infinite;pointer-events:none}
@@ -318,8 +319,9 @@ textarea.input{height:84px;resize:vertical}
 .ftrail{display:flex;gap:2px;margin-top:10px}
 .ftrail .fd{flex:1 1 0;min-width:0;text-align:center}
 .ftrail .fd svg{width:100%;height:auto;display:block}
-.ftrail .fd.today svg{filter:drop-shadow(0 0 6px rgba(255,176,58,.95))}
-.todaycap{font-size:9px;color:#ffb03a;font-weight:700;margin-top:1px}
+.ftrail .fd.todaylit svg{filter:drop-shadow(0 0 6px rgba(255,176,58,.95))}
+.todaycap{font-size:9px;color:#ffb03a;font-weight:700;margin-top:1px;text-align:center;white-space:nowrap}
+.ftrail .fd.today .todaycap{text-align:right}
 @keyframes sheetFade{from{opacity:0}}
 @keyframes sheetUp{from{opacity:0;transform:translateY(26px)}}
 </style>
@@ -1601,13 +1603,38 @@ function pAvaBadge59(cls, ava, letter, style){
   var img59 = ava ? '<img src="' + ava + '" alt="" onerror="this.remove()">' : '';
   return '<span class="p-ava ' + cls + '"' + (style ? ' style="' + style + '"' : '') + '>' + esc(letter) + img59 + '</span>';
 }
+var PAIR_PHRASES60 = [
+  'Огонёк горит ровнее, когда вас двое',
+  'Два огонька — одно пламя',
+  'Сегодня вы снова вместе',
+  'Маленькие дни складываются в большой огонь',
+  'Пламя говорит: так держать',
+  'Ещё один день — ещё один огонёк в вашу копилку',
+  'Вдвоём не остыть',
+  'Сегодня — чистое попадание',
+  'Ваш огонёк сегодня доволен',
+  'День за днём — и пламя всё выше',
+  'Согласованность — топливо огонька',
+  'Вы закрыли день, как по нотам',
+  'Огонёк растёт на ваших отметках',
+  'Сегодня оба отметились — значит, всё горит',
+  'Не день, а топливо для пламени',
+  'Пара в деле — огонь в порядке',
+  'Ещё один совместный день в истории',
+  'Пламя одно, а греет двоих',
+  'Так и строится серия: день за днём',
+  'Огонёк сегодня светится увереннее'
+];
+function pairPhrase60(){
+  return PAIR_PHRASES60[Math.floor(Math.random() * PAIR_PHRASES60.length)];
+}
 function pairFlamesHtml(p, name, myAva, frAva){
   var st = pairStateOf(p);
   var h = '';
   if (st === 'closed') {
     h += '<div class="p-merged">' + flameSvg59('lit', 96) + pAvaBadge59('me', myAva, 'Я', 'left:-4px;top:40px;right:auto') + pAvaBadge59('fr', frAva, (name || '?').charAt(0), 'right:-4px;top:40px') + '<span class="p-num">' + (p.duo || 0) + '</span><span class="p-cap">ДНЕЙ ВМЕСТЕ</span></div>';
     h += '<span class="p-ember" style="left:44%;bottom:52%;width:5px;height:5px"></span><span class="p-ember" style="left:56%;bottom:48%;width:4px;height:4px;animation-delay:.7s"></span><span class="p-ember" style="left:50%;bottom:56%;width:6px;height:6px;animation-delay:1.4s"></span>';
-    h += '<div class="p-checks"><span class="ok">Ты — отмечено</span><span class="ok">' + esc(name) + ' — отмечено</span></div>';
+    h += '<div class="p-phrase">' + esc(pairPhrase60()) + '</div>';
     return h;
   }
   var risky = p.atRisk && st === 'none';
@@ -1825,10 +1852,13 @@ function renderFriend(fid){
     }
     if (p.hist && p.hist.length) {
       h += '<div class="sub" style="margin-top:16px">След огня за 14 дней: полный — закрыли вдвоём, половинка — один из вас, серый — пропуск</div><div class="ftrail">';
+      var todayIdx60 = -1;
+      p.hist.forEach(function(x, i){ if (x.d && x.d === p.today) todayIdx60 = i; });
+      if (todayIdx60 < 0) todayIdx60 = p.hist.length - 1;
       p.hist.forEach(function(x, i){
         var kind = x.closed ? 'lit' : ((x.my || x.fr) ? 'half' : 'grey');
-        var isToday = i === p.hist.length - 1;
-        h += '<div class="fd' + (isToday ? ' today' : '') + '">' + flameSvg59(kind, 20) + (isToday ? '<div class="todaycap">сегодня</div>' : '') + '</div>';
+        var isToday = i === todayIdx60;
+        h += '<div class="fd' + (isToday ? ' today' : '') + (isToday && kind !== 'grey' ? ' todaylit' : '') + '">' + flameSvg59(kind, 20) + (isToday ? '<div class="todaycap">сегодня</div>' : '') + '</div>';
       });
       h += '</div>';
     }
@@ -2800,5 +2830,5 @@ if (!INIT) {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fc9a5e3b968294',t:'MTc5ODI1MTU5MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fc9a5e3b968294',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
