@@ -1975,12 +1975,6 @@ function pairShareFront(fid, name, duo, frAva){
     try { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(appStartLink('fr_' + S.me.id)) + '&text=' + encodeURIComponent('Наш огонёк пары: я + ' + name + ' — ' + duo + ' ' + duoWord64 + ' вместе в «Огоньке»!')); } catch (e2) {}
   }
 }
-function focusAlias65(){
-  var el = document.getElementById('aliasInp');
-  if (!el) return;
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  setTimeout(function () { try { el.focus(); } catch (e) {} }, 350);
-}
 function clearFriendAlias63(fid){
   api('maFriendAlias', fid, '').then(function(d){
     if (!d.ok) { toast(d.error); return; }
@@ -2199,7 +2193,7 @@ function renderFriend(fid){
     var p = d.pair || {};
     var dispName63 = d.alias || d.name;
     var st = pairStateOf(p);
-    var h = '<div class="gcard' + lvlCardClass(d.lvl) + '" style="text-align:center"><img class="ava' + lvlFrameClass(d.lvl) + '" style="width:72px;height:72px;margin:0 auto 8px" src="' + (d.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><h2>' + esc(dispName63) + '</h2>' + (d.alias && d.alias !== d.name ? '<div class="sub">в Telegram: ' + esc(d.name) + '</div>' : '') + '<button class="btn small ghost" style="width:auto;margin:6px 0 0;padding:4px 12px" onclick="focusAlias65()">Подпись для себя</button>';
+    var h = '<div class="gcard' + lvlCardClass(d.lvl) + '" style="text-align:center"><img class="ava' + lvlFrameClass(d.lvl) + '" style="width:72px;height:72px;margin:0 auto 8px" src="' + (d.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><h2>' + esc(dispName63) + '</h2>';
     h += '<div style="margin-top:4px">' + lvlBadgeHtml(d.lvl) + '</div>';
     h += '<div style="max-width:320px;margin:2px auto 0">' + lvlBarHtml(d.lvl) + '</div>';
     h += '<div class="chipsline"><span class="chip">' + ic('flame') + ' стрик ' + d.streak + '</span><span class="chip">лучшая ' + d.best + '</span><span class="chip">' + ic('check') + ' отчётов ' + d.okReports + '</span><span class="chip">челленджей с тобой ' + d.common + '</span></div>';
@@ -2239,9 +2233,12 @@ function renderFriend(fid){
     }
     h += '<div class="card"><h3>' + ic('heart') + ' Дружба</h3><div class="sub">Убрать игрока из друзей у обоих. Активные челленджи между вами это не остановит.</div>';
     h += '<button class="btn sec" onclick="removeFriend(' + q(d.id) + ')">Убрать из друзей</button>';
-    h += '<div class="sub" style="margin-top:12px">Подпись для себя: в твоих «Друзьях» и очереди на главной игрок будет виден под ней, а не под именем из Telegram</div>';
-    h += '<div class="row"><input class="input" id="aliasInp" maxlength="24" placeholder="Как подписан у тебя?" value="' + esc(d.alias || '') + '" style="flex:1;margin:0;min-width:0"><button class="btn small sec" style="width:auto;margin:0" onclick="saveFriendAlias63(' + q(d.id) + ')">Сохранить</button></div>';
-    if (d.alias) h += '<button class="btn small ghost" onclick="clearFriendAlias63(' + q(d.id) + ')">Сбросить подпись</button>';
+    h += '<div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)">';
+    h += '<div style="font-weight:800;font-size:15px">Подпись для себя</div>';
+    h += '<div class="sub" style="margin-top:3px">Так друг подписан только у тебя — в друзьях и в очереди на главной вместо имени из Telegram.</div>';
+    h += '<div class="row" style="margin-top:10px"><input class="input" id="aliasInp" maxlength="24" placeholder="Как подписан у тебя?" value="' + esc(d.alias || '') + '" style="flex:1;margin:0;min-width:0"><button class="btn small" style="width:auto;margin:0;flex-shrink:0" onclick="saveFriendAlias63(' + q(d.id) + ')">Сохранить</button></div>';
+    if (d.alias) h += '<button class="btn small ghost" style="width:auto;margin:8px 0 0;padding:6px 10px" onclick="clearFriendAlias63(' + q(d.id) + ')">Сбросить подпись</button>';
+    h += '</div>';
     h += '</div>';
     h += '<div class="card"><h3>' + ic('flag') + ' Пожаловаться</h3><div class="sub">Модератор рассмотрит жалобу</div>';
     h += '<input class="input" id="whyInp" maxlength="200" placeholder="Что не так? (необязательно)">';
@@ -3200,5 +3197,5 @@ if (!INIT) {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fd35eb3e108294',t:'MTc5ODI1Nzk2Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fd35eb3e108294',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fd4116fb868294',t:'MTc5ODI1ODQyMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fd4116fb868294',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
