@@ -398,7 +398,7 @@ function toast(msg){ var t = document.getElementById('toast'); t.innerHTML = deE
 function achToast(d){ if(!d) return; var ms=[]; if(d.achNew && d.achNew.length) ms.push('🏆 Ачивка: ' + d.achNew.join(', ')); if(d.qDone && d.qDone.length) ms.push('🎯 Квест выполнен: ' + d.qDone.join(', ')); if(ms.length) setTimeout(function(){ toast(ms.join(' ')); }, 2600); }
 var API_URL = 'https://script.google.com/macros/s/AKfycbzfQ1rOd0rfsACHXVhZKgJG76w3k8mu8p2HAXA4c7Dg12VDj97TnEkzeRKo1ABzfGLMZA/exec';
 var __cbSeq = 0;
-var API_TTL = { maHome: 20000, maFriends: 20000, maFriendRequests: 15000, maChallenges: 20000, maChallenge: 15000, maRating: 30000, maTemplates: 600000, maHabits: 20000, maFriend: 15000, maBoot: 20000 };
+var API_TTL = { maHome: 60000, maFriends: 60000, maFriendRequests: 30000, maChallenges: 60000, maChallenge: 15000, maRating: 90000, maTemplates: 600000, maHabits: 60000, maFriend: 30000, maBoot: 30000 };
 function apiSeed57(){
   if (S._cacheSeeded) return;
   S._cacheSeeded = true;
@@ -561,7 +561,7 @@ function drawNav(){
   el.innerHTML = h;
   el.style.display = 'flex';
 }
-function view(html){ S._booted = true; hideLoadBar(); document.getElementById('app').innerHTML = deEmoji(html); drawNav(); }
+function view(html){ S._booted = true; hideLoadBar(); document.getElementById('app').innerHTML = deEmoji(html); drawNav(); schedulePrefetch58(); }
 function hideLoadBar(){ var b = document.getElementById('loadBar'); if (b) b.className = ''; }
 function loading(){
   if (!S._booted) { document.getElementById('app').innerHTML = '<div class="center"><div class="logo-load">' + SVG.logoFlame + '</div>Загрузка…</div>'; return; }
@@ -612,6 +612,15 @@ function openNotifs(){
   document.body.appendChild(ov);
 }
 
+function schedulePrefetch58(){
+  if (S._prefetch58) return;
+  S._prefetch58 = true;
+  setTimeout(function(){
+    ['maFriends', 'maChallenges', 'maRating', 'maHabits'].forEach(function(n){
+      try { api(n); } catch (e) {}
+    });
+  }, 700);
+}
 function renderHome(){
   loading();
   api('maHome').then(function(d){
@@ -2759,17 +2768,32 @@ applySafeTop();
 if (!INIT) {
   document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">🔥</div><h2>Огонёк</h2>Откройте приложение синей кнопкой меню внизу или кнопкой «🔥 Открыть Огонёк» в чате бота @nashogonek_bot</div>');
 } else {
+  var cachedMe58 = null;
+  try {
+    var rawMe58 = localStorage.getItem('ogc_me58');
+    if (rawMe58) {
+      var parsedMe58 = JSON.parse(rawMe58);
+      var tgUid58 = (tg.initDataUnsafe && tg.initDataUnsafe.user) ? String(tg.initDataUnsafe.user.id) : '';
+      if (parsedMe58 && parsedMe58.id && (!tgUid58 || String(parsedMe58.id) === tgUid58)) cachedMe58 = parsedMe58;
+    }
+  } catch (e) {}
+  if (cachedMe58) {
+    S.me = cachedMe58;
+    S.bot = 'nashogonek_bot';
+    if (!applyStartParam()) render();
+  }
   api('maBoot').then(function(d){
-    if (!d.ok) { document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">🔥</div>' + esc(d.error || 'Ошибка входа') + '</div>'); return; }
+    if (!d.ok) { if (!cachedMe58) document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">🔥</div>' + esc(d.error || 'Ошибка входа') + '</div>'); return; }
     S.me = d.me;
     S.bot = d.bot || 'nashogonek_bot';
-    if (!applyStartParam()) render();
+    try { localStorage.setItem('ogc_me58', JSON.stringify(d.me)); } catch (e) {}
+    if (!cachedMe58) { if (!applyStartParam()) render(); } else { try { drawNav(); } catch (e) {} }
     if (d.intro) startTour();
   }).catch(function(e){
-    document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">😢</div>Не удалось загрузиться. Попробуйте закрыть и открыть приложение.</div>');
+    if (!cachedMe58) document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">😢</div>Не удалось загрузиться. Попробуйте закрыть и открыть приложение.</div>');
   });
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fc8cc30f478294',t:'MTc5ODI1MTAzNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fc8cc30f478294',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fc97c32fa68294',t:'MTc5ODI1MTQ4NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fc97c32fa68294',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
