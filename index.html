@@ -306,6 +306,21 @@ textarea.input{height:84px;resize:vertical}
 .p-checks{display:flex;justify-content:center;gap:6px 16px;flex-wrap:wrap;font-size:12.5px;font-weight:700;margin-top:8px;text-align:center}
 .p-checks .ok{color:#4ade80}
 .p-phrase{text-align:center;font-size:14px;font-weight:700;color:#ffd9a8;margin-top:10px;padding:0 6px}
+.pmasc-wrap{position:relative;display:inline-block;line-height:0;animation:bob63 2.6s ease-in-out infinite}
+@keyframes bob63{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.pmasc-wrap{animation:none}}
+.num-badge63{position:absolute;left:50%;transform:translateX(-50%);bottom:-13px;background:linear-gradient(135deg,#3a2410,#241708);border:1.5px solid #ff8a3a;color:#ffd9a8;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:900;white-space:nowrap;line-height:1.3}
+.tladder{position:relative;display:flex;justify-content:space-between;margin-top:16px;padding:0 2px}
+.tladder .tl-line{position:absolute;left:8%;right:8%;top:13px;height:2px;background:#2c2c3a}
+.tladder .tl{position:relative;z-index:1;text-align:center;width:46px}
+.tladder .tl.done svg{filter:drop-shadow(0 0 5px rgba(255,150,50,.85))}
+.tladder .tl.cur svg{filter:drop-shadow(0 0 8px rgba(255,150,50,.95))}
+.tladder .tl-n{font-size:10px;font-weight:800;margin-top:2px;color:#b9b9c9}
+.tladder .tl.done .tl-n{color:#ffb03a}
+.tladder .tl.cur .tl-n{color:#ffd9a8}
+.tladder .tl-d{font-size:9px;color:#8a8a9a}
+.tladder .tl.lock{opacity:.45}
+
 .p-duo{text-align:center;margin-top:9px;font-size:13px;color:#9a9aa8}
 .p-duo b{color:#fff;font-size:16px}
 .p-smoke{position:absolute;top:26px;width:18px;height:18px;border-radius:50%;background:rgba(160,160,175,.5);filter:blur(7px);animation:smokeUp 3.4s ease-in infinite;pointer-events:none}
@@ -321,7 +336,7 @@ textarea.input{height:84px;resize:vertical}
 .ftrail .fd svg{width:100%;height:auto;display:block}
 .ftrail .fd.todaylit svg{filter:drop-shadow(0 0 6px rgba(255,176,58,.95))}
 .todaycap{font-size:9px;color:#ffb03a;font-weight:700;margin-top:1px;text-align:center;white-space:nowrap}
-.ftrail .fd.today .todaycap{text-align:right}
+.ftrail .fd.today .todaycap{text-align:left}
 @keyframes sheetFade{from{opacity:0}}
 @keyframes sheetUp{from{opacity:0;transform:translateY(26px)}}
 </style>
@@ -1016,7 +1031,140 @@ function shareSvgDay(d) {
     '<text x="398" y="1252" fill="#fff0dc" font-size="32" text-anchor="middle" font-family="Arial">t.me/nashogonek_bot/ogonek</text>' +
     '</svg>';
 }
+var PAIR_MASCOT_CACHE64 = {};
+function pairMascotUrl64(tn) { return 'https://cobrest.github.io/Ogonek/mascots/mascot_t' + tn + '.webp'; }
+function pairMascotSrc64(d) {
+  if (d && d.mascotData) return d.mascotData;
+  if (d && d.mascotFailed64) return MASCOT;
+  var tn64 = (d && d.mascotTn) || pairTier63((d && d.streak) || 0).tn;
+  return pairMascotUrl64(tn64);
+}
+function ensurePairMascot64(d, cb) {
+  if (!d || d.kind !== 'pair') { if (cb) cb(); return; }
+  var tn64 = d.mascotTn || pairTier63(d.streak || 0).tn;
+  d.mascotTn = tn64;
+  if (d.mascotData) { if (cb) cb(); return; }
+  if (PAIR_MASCOT_CACHE64[tn64]) { d.mascotData = PAIR_MASCOT_CACHE64[tn64]; if (cb) cb(); return; }
+  if (d._mascotTried64) { if (cb) cb(); return; }
+  d._mascotTried64 = true;
+  try {
+    fetch(pairMascotUrl64(tn64)).then(function (r) { return r.blob(); }).then(function (b) {
+      var rd = new FileReader();
+      rd.onload = function () { PAIR_MASCOT_CACHE64[tn64] = String(rd.result || ''); d.mascotData = PAIR_MASCOT_CACHE64[tn64]; renderSharePreview(); if (cb) cb(); };
+      rd.onerror = function () { d.mascotFailed64 = true; renderSharePreview(); if (cb) cb(); };
+      rd.readAsDataURL(b);
+    }).catch(function () { d.mascotFailed64 = true; renderSharePreview(); if (cb) cb(); });
+  } catch (e) { d.mascotFailed64 = true; if (cb) cb(); }
+}
+function pairShareDefs64() {
+  return '<defs>' +
+    '<linearGradient id="og64" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23e"/><stop offset="0.55" stop-color="#ff7a2a"/><stop offset="1" stop-color="#ff5e3a"/></linearGradient>' +
+    '<linearGradient id="cta64" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff8a3a"/><stop offset="1" stop-color="#ff5e3a"/></linearGradient>' +
+    '<linearGradient id="avMe64" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3a"/><stop offset="1" stop-color="#ff5e3a"/></linearGradient>' +
+    '<linearGradient id="avFr64" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a5ad6"/><stop offset="1" stop-color="#4a3a9a"/></linearGradient>' +
+    '<radialGradient id="glw64" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff6e00" stop-opacity="0.5"/><stop offset="1" stop-color="#ff6e00" stop-opacity="0"/></radialGradient>' +
+    '</defs>';
+}
+function pairShareFooter64() {
+  return '<rect x="110" y="1070" width="860" height="92" rx="46" fill="url(#cta64)"/>' +
+    '<text x="540" y="1129" fill="#ffffff" font-size="40" font-weight="800" text-anchor="middle" font-family="Arial">Зажги свой огонёк — вдвоём дольше!</text>' +
+    '<text x="540" y="1228" fill="#9a9ab0" font-size="34" text-anchor="middle" font-family="Arial">@nashogonek_bot</text>';
+}
+function pairFlameShape64(cx, topY, size, fill, op) {
+  var sc64 = size / 24;
+  return '<path d="' + FLAME_D + '" fill="' + fill + '" opacity="' + (op == null ? 1 : op) + '" transform="translate(' + (cx - size / 2) + ' ' + topY + ') scale(' + sc64 + ')"/>';
+}
+function shareSvgPair1(d) {
+  var duo64 = +d.streak || 0;
+  var friend64 = String(d.pairWith || d.pairName || 'друг');
+  var tier64 = pairTier63(duo64);
+  var daysTxt64 = duo64 + ' ' + dayWord(duo64, ['день', 'дня', 'дней']) + ' вместе';
+  var namesTxt64 = 'Я и ' + friend64;
+  var badgeTxt64 = duo64 + ' дн.';
+  var frLetter64 = (friend64.charAt(0) || '?').toUpperCase();
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">' +
+    pairShareDefs64() +
+    '<rect width="1080" height="1350" fill="#171721"/>' +
+    '<ellipse cx="540" cy="330" rx="430" ry="330" fill="url(#glw64)"/>' +
+    '<rect x="26" y="26" width="1028" height="1298" rx="44" fill="none" stroke="#4a3820" stroke-width="3"/>' +
+    '<text x="540" y="108" fill="#ffb03a" font-size="34" font-weight="900" letter-spacing="6" text-anchor="middle" font-family="Arial">ОГОНЁК ПАРЫ НЕ ГАСНЕТ</text>' +
+    '<image href="' + pairMascotSrc64(d) + '" x="320" y="150" width="440" height="440" preserveAspectRatio="xMidYMid meet"/>' +
+    '<rect x="425" y="556" width="230" height="72" rx="36" fill="#241708" stroke="#ff8a3a" stroke-width="3"/>' +
+    '<text x="540" y="605" fill="#ffd9a8" font-size="40" font-weight="900" text-anchor="middle" font-family="Arial">' + esc(badgeTxt64) + '</text>' +
+    '<circle cx="452" cy="722" r="58" fill="url(#avMe64)"/>' +
+    '<text x="452" y="741" fill="#ffffff" font-size="52" font-weight="800" text-anchor="middle" font-family="Arial">Я</text>' +
+    '<text x="540" y="740" fill="#6a6a7a" font-size="54" font-weight="900" text-anchor="middle" font-family="Arial">+</text>' +
+    '<circle cx="628" cy="722" r="58" fill="url(#avFr64)"/>' +
+    '<text x="628" y="741" fill="#ffffff" font-size="52" font-weight="800" text-anchor="middle" font-family="Arial">' + esc(frLetter64) + '</text>' +
+    '<text x="540" y="842" fill="#ffffff" font-size="' + svgFit(namesTxt64, 54, 920) + '" font-weight="800" text-anchor="middle" font-family="Arial">' + esc(namesTxt64) + '</text>' +
+    '<text x="540" y="930" fill="url(#og64)" font-size="' + svgFit(daysTxt64, 76, 940) + '" font-weight="900" text-anchor="middle" font-family="Arial">' + esc(daysTxt64) + '</text>' +
+    '<text x="540" y="982" fill="#8a8a9a" font-size="34" text-anchor="middle" font-family="Arial">уровень пары · ' + esc(tier64.name) + '</text>' +
+    pairShareFooter64() +
+    '</svg>';
+}
+function shareSvgPair3(d) {
+  var duo64 = +d.streak || 0;
+  var friend64 = String(d.pairWith || d.pairName || 'друг');
+  var tier64 = pairTier63(duo64);
+  var bigTxt64 = duo64 + ' ' + dayWord(duo64, ['день', 'дня', 'дней']);
+  var subTxt64 = 'я и ' + friend64 + ' · уровень ' + tier64.name;
+  var tiers64 = [[1, 'Искра'], [10, 'Огонёк'], [25, 'Пламя'], [50, 'Факел'], [100, 'Вулкан'], [365, 'Феникс']];
+  var lad64 = '';
+  for (var i64 = 0; i64 < tiers64.length; i64++) {
+    var cx64 = 140 + i64 * 160;
+    var isCur64 = tiers64[i64][1] === tier64.name;
+    var done64 = duo64 >= tiers64[i64][0] && !isCur64;
+    var lit64 = isCur64 || done64;
+    var size64 = isCur64 ? 96 : 78;
+    var nm64 = tiers64[i64][1];
+    var col64 = isCur64 ? '#ffd9a8' : (done64 ? '#ffb03a' : '#8a8a9a');
+    lad64 += pairFlameShape64(cx64, 790 - size64 / 2, size64, lit64 ? 'url(#og64)' : '#5a5a6a', lit64 ? 1 : 0.45);
+    lad64 += '<text x="' + cx64 + '" y="875" fill="' + col64 + '" font-size="28" font-weight="800" text-anchor="middle" font-family="Arial">' + esc(nm64) + '</text>';
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">' +
+    pairShareDefs64() +
+    '<rect width="1080" height="1350" fill="#171721"/>' +
+    '<ellipse cx="540" cy="330" rx="430" ry="330" fill="url(#glw64)"/>' +
+    '<rect x="26" y="26" width="1028" height="1298" rx="44" fill="none" stroke="#4a3820" stroke-width="3"/>' +
+    '<text x="540" y="108" fill="#ffb03a" font-size="34" font-weight="900" letter-spacing="6" text-anchor="middle" font-family="Arial">ОГОНЁК ПАРЫ НЕ ГАСНЕТ</text>' +
+    '<text x="540" y="225" fill="url(#og64)" font-size="' + svgFit(bigTxt64, 84, 940) + '" font-weight="900" text-anchor="middle" font-family="Arial">' + esc(bigTxt64) + '</text>' +
+    '<text x="540" y="282" fill="#c9c9d8" font-size="' + svgFit(subTxt64, 40, 940) + '" text-anchor="middle" font-family="Arial">' + esc(subTxt64) + '</text>' +
+    '<image href="' + pairMascotSrc64(d) + '" x="350" y="320" width="380" height="380" preserveAspectRatio="xMidYMid meet"/>' +
+    '<rect x="140" y="788" width="800" height="4" fill="#2c2c3a"/>' +
+    lad64 +
+    '<text x="540" y="940" fill="#c9c9d8" font-size="36" text-anchor="middle" font-family="Arial">путь от Искры до Феникса</text>' +
+    pairShareFooter64() +
+    '</svg>';
+}
+function shareSvgPair6(d) {
+  var duo64 = +d.streak || 0;
+  var friend64 = String(d.pairWith || d.pairName || 'друг');
+  var tier64 = pairTier63(duo64);
+  var numTxt64 = String(duo64);
+  var subTxt64 = dayWord(duo64, ['день', 'дня', 'дней']) + ' вместе';
+  var namesTxt64 = 'я + ' + friend64;
+  var tierTxt64 = ('уровень ' + tier64.name).toUpperCase();
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">' +
+    pairShareDefs64() +
+    '<rect width="1080" height="1350" fill="#14141c"/>' +
+    pairFlameShape64(358, 90, 60, 'url(#og64)', 1) +
+    '<text x="560" y="140" fill="#ffb03a" font-size="32" font-weight="900" letter-spacing="5" text-anchor="middle" font-family="Arial">ОГОНЁК ПАРЫ</text>' +
+    '<text x="540" y="425" fill="url(#og64)" font-size="' + svgFit(numTxt64, 280, 900) + '" font-weight="900" text-anchor="middle" font-family="Arial">' + esc(numTxt64) + '</text>' +
+    '<text x="540" y="500" fill="#c9c9d8" font-size="44" text-anchor="middle" font-family="Arial">' + esc(subTxt64) + '</text>' +
+    '<text x="540" y="578" fill="#ffffff" font-size="' + svgFit(namesTxt64, 52, 920) + '" font-weight="800" text-anchor="middle" font-family="Arial">' + esc(namesTxt64) + '</text>' +
+    '<text x="540" y="628" fill="#8a8a9a" font-size="30" font-weight="700" letter-spacing="4" text-anchor="middle" font-family="Arial">' + esc(tierTxt64) + '</text>' +
+    '<image href="' + pairMascotSrc64(d) + '" x="360" y="665" width="360" height="360" preserveAspectRatio="xMidYMid meet"/>' +
+    pairShareFooter64() +
+    '</svg>';
+}
+function shareSvgPairFor64(tpl, d) {
+  if (tpl === 'pair3') return shareSvgPair3(d);
+  if (tpl === 'pair6') return shareSvgPair6(d);
+  return shareSvgPair1(d);
+}
 function shareSvgFor(tpl, d) {
+  if (tpl === 'pair1' || tpl === 'pair3' || tpl === 'pair6') return shareSvgPairFor64(tpl, d);
+  if (d && d.kind === 'pair') return shareSvgPair1(d);
   if (tpl === 'ach') return shareSvgAch(d);
   if (tpl === 'day') return shareSvgDay(d);
   return shareSvgChat(d);
@@ -1035,16 +1183,22 @@ function renderSharePreview() {
 function setShareHint(t) { var el = document.getElementById('shareHint'); if (el) el.textContent = t || ''; }
 function openShareCard(data) {
   SHARE_DATA = data;
-  SHARE_TPL = 'chat';
+  var isPair64 = !!(data && data.kind === 'pair');
+  SHARE_TPL = isPair64 ? 'pair1' : 'chat';
   closeShareCard();
   var ov = document.createElement('div');
   ov.id = 'shareOv';
   ov.className = 'share-overlay';
   ov.innerHTML =
-    '<div class="share-tpls">' +
+    '<div class="share-tpls">' + (isPair64 ?
+      '<button class="share-tpl on" data-tpl="pair1" onclick="setShareTpl(\'pair1\')">Дуэт</button>' +
+      '<button class="share-tpl" data-tpl="pair3" onclick="setShareTpl(\'pair3\')">Лестница</button>' +
+      '<button class="share-tpl" data-tpl="pair6" onclick="setShareTpl(\'pair6\')">Минимализм</button>'
+    :
       '<button class="share-tpl on" data-tpl="chat" onclick="setShareTpl(\'chat\')">Чат</button>' +
       '<button class="share-tpl" data-tpl="ach" onclick="setShareTpl(\'ach\')">Ачивка</button>' +
-      '<button class="share-tpl" data-tpl="day" onclick="setShareTpl(\'day\')">День челленджа</button>' +
+      '<button class="share-tpl" data-tpl="day" onclick="setShareTpl(\'day\')">День челленджа</button>'
+    ) +
     '</div>' +
     '<div id="sharePreview"></div>' +
     '<div class="share-actions">' +
@@ -1054,7 +1208,7 @@ function openShareCard(data) {
     '<div id="shareHint" class="sub" style="text-align:center;max-width:340px;min-height:18px"></div>';
   document.body.appendChild(ov);
   renderSharePreview();
-  enrichLongestCh();
+  if (isPair64) ensurePairMascot64(SHARE_DATA, null); else enrichLongestCh();
 }
 
 function nativeShareCard() {
@@ -1063,6 +1217,7 @@ function nativeShareCard() {
   tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(SHARE_DATA.shareText));
 }
 function renderSharePng(cb) {
+  if (SHARE_DATA && SHARE_DATA.kind === 'pair' && !SHARE_DATA.mascotData && !SHARE_DATA._mascotTried64) { ensurePairMascot64(SHARE_DATA, function () { renderSharePng(cb); }); return; }
   var svg = shareSvgFor(SHARE_TPL, SHARE_DATA);
   var url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   var img = new Image();
@@ -1580,7 +1735,7 @@ function pairStateOf(p){
   return 'none';
 }
 function pairNextMilestone(duo){
-  var ms = [10, 25, 50, 100, 200, 365];
+  var ms = [10, 25, 50, 100, 200, 365, 500, 730, 1000];
   for (var i = 0; i < ms.length; i++) if (duo < ms[i]) return ms[i];
   return 0;
 }
@@ -1628,11 +1783,65 @@ var PAIR_PHRASES60 = [
 function pairPhrase60(){
   return PAIR_PHRASES60[Math.floor(Math.random() * PAIR_PHRASES60.length)];
 }
-function pairFlamesHtml(p, name, myAva, frAva){
+function pairTier63(duo){
+  var tiers63 = [[1, 'Искра', 1, 96], [10, 'Огонёк', 2, 116], [25, 'Пламя', 3, 132], [50, 'Факел', 4, 146], [100, 'Вулкан', 5, 158], [365, 'Феникс', 6, 170]];
+  var cur63 = tiers63[0];
+  for (var i63 = 0; i63 < tiers63.length; i63++) if (duo >= tiers63[i63][0]) cur63 = tiers63[i63];
+  return { name: cur63[1], tn: cur63[2], h: cur63[3] };
+}
+function tierLadderHtml63(duo){
+  var tiers63 = [[1, 'Искра'], [10, 'Огонёк'], [25, 'Пламя'], [50, 'Факел'], [100, 'Вулкан'], [365, 'Феникс']];
+  var curName63 = pairTier63(duo).name;
+  var h = '<div class="tladder"><div class="tl-line"></div>';
+  tiers63.forEach(function(tt){
+    var isCur63 = tt[1] === curName63;
+    var done63 = duo >= tt[0] && !isCur63;
+    h += '<div class="tl' + (done63 ? ' done' : '') + (isCur63 ? ' cur' : '') + (isCur63 || done63 ? '' : ' lock') + '">' + flameSvg59(isCur63 || done63 ? 'lit' : 'grey', isCur63 ? 26 : 22) + '<div class="tl-n">' + tt[1] + '</div><div class="tl-d">' + tt[0] + ' дн.</div></div>';
+  });
+  return h + '</div>';
+}
+function pairShareFront(fid, name, duo, frAva){
+  var tier64 = pairTier63(duo);
+  var duoWord64 = dayWord(duo, ['день', 'дня', 'дней']);
+  try {
+    openShareCard({
+      title: 'ОГОНЁК ПАРЫ НЕ ГАСНЕТ', big: duo + ' дн.', bigSub: 'дней вместе: я и ' + name,
+      rows: [['Уровень огонька', tier64.name]],
+      cta: 'Зажги свой огонёк — вдвоём дольше!',
+      kind: 'pair', streak: duo, pairWith: name, pairName: name, tierName: tier64.name, mascotTn: tier64.tn, frAva: frAva || '',
+      shareText: 'Наш огонёк пары: я + ' + name + ' — ' + duo + ' ' + duoWord64 + ' вместе в «Огоньке». Сможешь дольше со своим другом?'
+    });
+  } catch (e) {
+    try { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(appStartLink('fr_' + S.me.id)) + '&text=' + encodeURIComponent('Наш огонёк пары: я + ' + name + ' — ' + duo + ' ' + duoWord64 + ' вместе в «Огоньке»!')); } catch (e2) {}
+  }
+}
+function clearFriendAlias63(fid){
+  api('maFriendAlias', fid, '').then(function(d){
+    if (!d.ok) { toast(d.error); return; }
+    toast('Подпись сброшена');
+    render();
+  }).catch(fail);
+}
+function saveFriendAlias63(fid){
+  var el = document.getElementById('aliasInp');
+  var v = el ? el.value : '';
+  api('maFriendAlias', fid, v).then(function(d){
+    if (!d.ok) { toast(d.error); return; }
+    toast(v.trim() ? 'Подпись сохранена' : 'Подпись сброшена');
+    render();
+  }).catch(fail);
+}
+function pairFlamesHtml(p, name, myAva, frAva, heroMascot){
   var st = pairStateOf(p);
   var h = '';
+  if (st === 'closed' && heroMascot) {
+    var tier63 = pairTier63(p.duo || 0);
+    h += '<div style="text-align:center;margin-top:12px;padding-bottom:14px"><span class="pmasc-wrap"><img src="https://cobrest.github.io/Ogonek/mascots/mascot_t' + tier63.tn + '.webp" style="height:' + tier63.h + 'px" onerror="this.onerror=null;this.src=MASCOT" alt="">' + pAvaBadge59('me', myAva, 'Я', 'left:-12px;top:38%;right:auto') + pAvaBadge59('fr', frAva, (name || '?').charAt(0), 'right:-12px;top:38%') + '<span class="num-badge63">' + (p.duo || 0) + ' дн.</span></span></div>';
+    h += '<div class="p-phrase">' + esc(pairPhrase60()) + '</div>';
+    return h;
+  }
   if (st === 'closed') {
-    h += '<div class="p-merged">' + flameSvg59('lit', 96) + pAvaBadge59('me', myAva, 'Я', 'left:-4px;top:40px;right:auto') + pAvaBadge59('fr', frAva, (name || '?').charAt(0), 'right:-4px;top:40px') + '<span class="p-num">' + (p.duo || 0) + '</span><span class="p-cap">ДНЕЙ ВМЕСТЕ</span></div>';
+    h += '<div class="p-merged">' + flameSvg59('lit', 96) + pAvaBadge59('me', myAva, 'Я', 'left:-4px;top:40px;right:auto') + pAvaBadge59('fr', frAva, (name || '?').charAt(0), 'right:-4px;top:40px') + '<span class="p-num"' + ((p.duo || 0) >= 1000 ? ' style="font-size:19px"' : '') + '>' + (p.duo || 0) + '</span><span class="p-cap">ДНЕЙ ВМЕСТЕ</span></div>';
     h += '<span class="p-ember" style="left:44%;bottom:52%;width:5px;height:5px"></span><span class="p-ember" style="left:56%;bottom:48%;width:4px;height:4px;animation-delay:.7s"></span><span class="p-ember" style="left:50%;bottom:56%;width:6px;height:6px;animation-delay:1.4s"></span>';
     h += '<div class="p-phrase">' + esc(pairPhrase60()) + '</div>';
     return h;
@@ -1649,10 +1858,11 @@ function pairFlamesHtml(p, name, myAva, frAva){
 }
 function pairCardHtml(it, first){
   var p = it.pair || {};
+  var disp63 = it.alias || it.name;
   var st = pairStateOf(p);
   var h = '<div class="card pcard' + (st === 'closed' ? ' hot' : '') + (p.atRisk && st !== 'closed' ? ' risk' : '') + '"' + (first ? ' data-tour="pair-first"' : '') + '>';
-  h += '<div class="p-head tap" onclick="go(' + q('friend') + ',' + q(it.id) + ')"><img class="ava" style="width:38px;height:38px" src="' + (it.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><span class="name">' + esc(it.name) + '</span>' + pairPillHtml(st, p, it.name) + '</div>';
-  h += pairFlamesHtml(p, it.name, (S.me && S.me.ava), it.ava);
+  h += '<div class="p-head tap" onclick="go(' + q('friend') + ',' + q(it.id) + ')"><img class="ava" style="width:38px;height:38px" src="' + (it.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><span class="name">' + esc(disp63) + '</span>' + pairPillHtml(st, p, it.name) + '</div>';
+  h += pairFlamesHtml(p, disp63, (S.me && S.me.ava), it.ava);
   var nm = pairNextMilestone(p.duo || 0);
   if (nm && nm - (p.duo || 0) <= 10) h += '<div class="sub" style="text-align:center;margin-top:6px">До ' + nm + ' дней вместе осталось ' + (nm - (p.duo || 0)) + '</div>';
   if (st === 'needme') {
@@ -1823,9 +2033,10 @@ function renderFriend(fid){
   api('maFriend', fid).then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var p = d.pair || {};
+    var dispName63 = d.alias || d.name;
     var st = pairStateOf(p);
     var h = '<span class="back" onclick="go(' + q('friends') + ')">‹ К друзьям</span>';
-    h += '<div class="gcard' + lvlCardClass(d.lvl) + '" style="text-align:center"><img class="ava' + lvlFrameClass(d.lvl) + '" style="width:72px;height:72px;margin:0 auto 8px" src="' + (d.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><h2>' + esc(d.name) + '</h2>';
+    h += '<div class="gcard' + lvlCardClass(d.lvl) + '" style="text-align:center"><img class="ava' + lvlFrameClass(d.lvl) + '" style="width:72px;height:72px;margin:0 auto 8px" src="' + (d.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><h2>' + esc(dispName63) + '</h2>' + (d.alias && d.alias !== d.name ? '<div class="sub">в Telegram: ' + esc(d.name) + '</div>' : '');
     h += '<div style="margin-top:4px">' + lvlBadgeHtml(d.lvl) + '</div>';
     h += '<div style="max-width:320px;margin:2px auto 0">' + lvlBarHtml(d.lvl) + '</div>';
     h += '<div class="chipsline"><span class="chip">' + ic('flame') + ' стрик ' + d.streak + '</span><span class="chip">лучшая ' + d.best + '</span><span class="chip">' + ic('check') + ' отчётов ' + d.okReports + '</span><span class="chip">челленджей с тобой ' + d.common + '</span></div>';
@@ -1834,13 +2045,13 @@ function renderFriend(fid){
     if (st === 'closed') {
       h += '<div class="sub" style="text-align:center">День пары закрыт. Огонёк растёт, пока вы оба отмечаетесь каждый день.</div>';
     } else if (st === 'needme') {
-      h += '<div class="sub" style="text-align:center;margin-bottom:4px">' + esc(d.name) + ' отметил(а)ся с тобой — твой ход</div>';
+      h += '<div class="sub" style="text-align:center;margin-bottom:4px">' + esc(dispName63) + ' отметил(а)ся с тобой — твой ход</div>';
     } else if (st === 'waiting') {
-      h += '<div class="sub" style="text-align:center;margin-bottom:4px">Ты отметил(а)ся. Осталось дождаться ' + esc(d.name) + '</div>';
+      h += '<div class="sub" style="text-align:center;margin-bottom:4px">Ты отметил(а)ся. Осталось дождаться ' + esc(dispName63) + '</div>';
     } else {
       h += '<div class="sub" style="text-align:center;margin-bottom:4px">' + (p.atRisk ? 'Пропуск вчера — огонёк остывает. Отметься сегодня, чтобы спасти его.' : 'Сегодня вы ещё не отмечались. Поставь свою отметку — друг подхватит.') + '</div>';
     }
-    h += pairFlamesHtml(p, d.name, (S.me && S.me.ava), d.ava);
+    h += pairFlamesHtml(p, dispName63, (S.me && S.me.ava), d.ava, true);
     if (st === 'needme') {
       h += '<button class="btn" onclick="pairMarkFront(' + q(d.id) + ')">' + flameSvg59('lit', 18) + ' Зажечь огонёк вместе</button>';
     } else if (st === 'waiting') {
@@ -1850,17 +2061,9 @@ function renderFriend(fid){
     } else if (st === 'none') {
       h += '<button class="btn sec" onclick="pairMarkFront(' + q(d.id) + ')">' + (p.atRisk ? ic('warn') + ' Спасти огонёк: отметиться' : ic('check') + ' Отметиться') + '</button>';
     }
-    if (p.hist && p.hist.length) {
-      h += '<div class="sub" style="margin-top:16px">След огня за 14 дней: полный — закрыли вдвоём, половинка — один из вас, серый — пропуск</div><div class="ftrail">';
-      var todayIdx60 = -1;
-      p.hist.forEach(function(x, i){ if (x.d && x.d === p.today) todayIdx60 = i; });
-      if (todayIdx60 < 0) todayIdx60 = p.hist.length - 1;
-      p.hist.forEach(function(x, i){
-        var kind = x.closed ? 'lit' : ((x.my || x.fr) ? 'half' : 'grey');
-        var isToday = i === todayIdx60;
-        h += '<div class="fd' + (isToday ? ' today' : '') + (isToday && kind !== 'grey' ? ' todaylit' : '') + '">' + flameSvg59(kind, 20) + (isToday ? '<div class="todaycap">сегодня</div>' : '') + '</div>';
-      });
-      h += '</div>';
+    h += '<div class="sub" style="margin-top:16px;text-align:center">Лестница огонька: пламя растёт с каждым закрытым днём пары</div>' + tierLadderHtml63(p.duo || 0);
+    if ((p.duo || 0) >= 1) {
+      h += '<button class="btn sec" style="margin-top:14px" onclick="pairShareFront(' + q(d.id) + ',' + q(dispName63) + ',' + (p.duo || 0) + ',' + q(d.ava || '') + ')">' + ic('camera') + ' Поделиться нашим огоньком</button>';
     }
     h += '</div>';
     h += '<button class="btn" style="margin-bottom:12px" onclick="challengeFriendFront(' + q(d.id) + ')">' + ic('zap') + ' Вызвать на слабо</button>';
@@ -1872,7 +2075,11 @@ function renderFriend(fid){
       });
     }
     h += '<div class="card"><h3>' + ic('heart') + ' Дружба</h3><div class="sub">Убрать игрока из друзей у обоих. Активные челленджи между вами это не остановит.</div>';
-    h += '<button class="btn sec" onclick="removeFriend(' + q(d.id) + ')">Убрать из друзей</button></div>';
+    h += '<button class="btn sec" onclick="removeFriend(' + q(d.id) + ')">Убрать из друзей</button>';
+    h += '<div class="sub" style="margin-top:12px">Подпись для себя: в твоих «Друзьях» и очереди на главной игрок будет виден под ней, а не под именем из Telegram</div>';
+    h += '<div class="row"><input class="input" id="aliasInp" maxlength="24" placeholder="Как подписан у тебя?" value="' + esc(d.alias || '') + '" style="flex:1;margin:0;min-width:0"><button class="btn small sec" style="width:auto;margin:0" onclick="saveFriendAlias63(' + q(d.id) + ')">Сохранить</button></div>';
+    if (d.alias) h += '<button class="btn small ghost" onclick="clearFriendAlias63(' + q(d.id) + ')">Сбросить подпись</button>';
+    h += '</div>';
     h += '<div class="card"><h3>' + ic('flag') + ' Пожаловаться</h3><div class="sub">Модератор рассмотрит жалобу</div>';
     h += '<input class="input" id="whyInp" maxlength="200" placeholder="Что не так? (необязательно)">';
     h += '<button class="btn sec" onclick="sendComplaint(' + q(d.id) + ')">Отправить жалобу</button></div>';
@@ -2830,5 +3037,5 @@ if (!INIT) {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fcebff5f288294',t:'MTc5ODI1NDkzNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fcebff5f288294',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
