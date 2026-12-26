@@ -73,14 +73,15 @@ body{background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMac
 .chip{display:inline-block; padding:5px 14px; border-radius:20px; font-size:13px; background:var(--card2); color:var(--hint); margin:2px}
 .chip.fire{background:#33200f; color:var(--amber); border:1px solid rgba(255,140,20,.4)}
 .gcard{background:var(--card); border:1.5px solid var(--glow-border); border-radius:22px; padding:14px; margin-bottom:14px; box-shadow:var(--glow-shadow)}
-.gcard-h{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
+.gcard-h{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 10px; margin-bottom:10px}
+.gcard-h .t{min-width:0;overflow-wrap:anywhere}
 .gcard-h .t{font-size:19px; font-weight:800}
 .plusbtn{width:34px; height:34px; border-radius:10px; background:#2e2415; color:var(--amber); border:1px solid rgba(255,140,20,.4); font-size:20px; font-weight:700; display:flex; align-items:center; justify-content:center}
 .plusbtn:active{opacity:.7}
 .hrow{display:flex; align-items:center; gap:10px; background:var(--inner); border-radius:14px; padding:11px 12px; margin-bottom:8px}
 .hrow:last-child{margin-bottom:0}
 .hrow .grow{flex:1; min-width:0}
-.hname{font-weight:600; font-size:15px}
+.hname{font-weight:600; font-size:15px; overflow-wrap:anywhere}
 .hsub{font-size:12px; color:var(--hint); margin-top:1px}
 .check{width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0}
 .check.on{background:var(--green); color:#0b2416; font-weight:800; box-shadow:0 0 10px rgba(61,220,132,.4)}
@@ -206,7 +207,8 @@ body.fs .nav{padding-bottom:calc(12px + var(--fsb,0px))}
 
 .proofimg{width:100%;border-radius:12px;display:block;margin:8px 0;cursor:pointer}
 .ic{display:inline-flex;align-items:center;justify-content:center;width:1.12em;height:1.12em;flex:none;vertical-align:-0.17em}
-.ic svg{width:100%;height:100%;display:block}
+.ic svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic svg.flamefill{stroke:none}
 .ic-big{width:74px;height:74px;color:#ff8a2a;vertical-align:middle}
 .ic-gold{color:#f2c14e}.ic-silver{color:#cfd6e4}.ic-bronze{color:#e08a4e}
 .intro-overlay{position:fixed;inset:0;background:rgba(6,6,10,.97);z-index:300;display:none;align-items:center;justify-content:center;padding:22px}
@@ -263,11 +265,67 @@ textarea.input{height:84px;resize:vertical}
 .hist14 .hd i.fr{right:3px}
 .hist14 .hd i.me.on{background:#ffb03a}
 .hist14 .hd i.fr.on{background:#7cc7ff}
+
+#loadBar{position:fixed;top:0;left:-40%;width:38%;height:3px;background:linear-gradient(90deg,#ff5e3a,#ffb03a);z-index:10001;opacity:0;transition:opacity .2s}
+#loadBar.show{opacity:1;animation:loadslide 1s ease-in-out infinite}
+@keyframes loadslide{0%{left:-40%}100%{left:100%}}
+.logo-load svg{width:64px;height:64px;display:block;margin:0 auto}
+.hrow .btn{width:auto;margin-top:0;flex:none}
+.name,.lb-row .name,.section-title{overflow-wrap:anywhere}
+.tplgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tplgrid button{min-width:0;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}
+.frfilters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.frfilters button{min-width:0}
+.pill{display:inline-flex;align-items:center;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.need{background:#3a2a12;color:#ffb03a;border:1px solid #8a5a1e}
+.pill.closed{background:#123324;color:#4ade80;border:1px solid #1f6b45}
+.pill.wait{background:#1d2a3a;color:#7cc7ff;border:1px solid #2c4a6b}
+.pill.risk{background:#3a1616;color:#ff8a8a;border:1px solid #7a2a2a}
+.pill.nonep{background:#26262f;color:#9a9aa8;border:1px solid #3a3a46}
+.pcard{position:relative}
+.pcard.hot{background:radial-gradient(ellipse 90% 75% at 50% 28%,#2a1a0e 0%,#1e1e28 65%)}
+.pcard.risk{border-color:#8a5a1e}
+.p-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+.pcard .name{font-size:17px}
+.p-flames{display:flex;justify-content:center;align-items:flex-start;gap:8px;margin-top:12px;position:relative}
+.p-cell{width:92px;text-align:center}
+.p-fl{position:relative;display:inline-block}
+.p-ava{position:absolute;top:-6px;right:-9px;width:25px;height:25px;border-radius:50%;border:2px solid #1e1e28;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
+.p-ava.me{background:linear-gradient(135deg,#ff8a3a,#ff5e3a)}
+.p-ava.fr{background:#4a5a7a}
+.p-who{font-size:12px;font-weight:700;margin-top:6px;overflow-wrap:anywhere}
+.p-who.on{color:#ffb03a}
+.p-who.off{color:#8a8a9a}
+.p-plus{align-self:center;font-size:20px;font-weight:800;color:#6a6a7a;padding-bottom:36px}
+.p-fl.waitpulse:after{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid rgba(124,199,255,.55);animation:pulseRing 1.8s ease-out infinite}
+@keyframes pulseRing{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.2);opacity:0}}
+.p-merged{position:relative;width:96px;height:106px;margin:10px auto 0}
+.p-num{position:absolute;left:0;right:0;bottom:21px;text-align:center;font-size:27px;font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(120,30,0,.65)}
+.p-cap{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:9px;font-weight:800;letter-spacing:.06em;color:#ffe9c9}
+.p-checks{display:flex;justify-content:center;gap:6px 16px;flex-wrap:wrap;font-size:12.5px;font-weight:700;margin-top:8px;text-align:center}
+.p-checks .ok{color:#4ade80}
+.p-duo{text-align:center;margin-top:9px;font-size:13px;color:#9a9aa8}
+.p-duo b{color:#fff;font-size:16px}
+.p-smoke{position:absolute;top:26px;width:18px;height:18px;border-radius:50%;background:rgba(160,160,175,.5);filter:blur(7px);animation:smokeUp 3.4s ease-in infinite;pointer-events:none}
+.p-smoke.s2{width:14px;height:14px;animation-delay:1.2s}
+@keyframes smokeUp{0%{transform:translateY(6px) scale(.8);opacity:0}25%{opacity:.55}100%{transform:translateY(-24px) scale(1.5);opacity:0}}
+.p-ember{position:absolute;border-radius:50%;background:#ffb03a;opacity:.85;animation:emberRise 3s ease-in infinite}
+@keyframes emberRise{0%{transform:translateY(0) scale(1);opacity:.9}100%{transform:translateY(-44px) scale(.3);opacity:0}}
+.litf{animation:flameFlick 2.4s ease-in-out infinite;transform-origin:50% 92%;filter:drop-shadow(0 0 10px rgba(255,122,42,.55))}
+@keyframes flameFlick{0%,100%{transform:scale(1,1) rotate(0deg)}30%{transform:scale(1.03,1.07) rotate(-1.4deg)}55%{transform:scale(.99,1.03) rotate(1.2deg)}75%{transform:scale(1.02,1.09) rotate(-.8deg)}}
+.unlitf{opacity:.42}
+.ftrail{display:flex;gap:2px;margin-top:10px}
+.ftrail .fd{flex:1 1 0;min-width:0;text-align:center}
+.ftrail .fd svg{width:100%;height:auto;display:block}
+.ftrail .fd.today svg{filter:drop-shadow(0 0 6px rgba(255,176,58,.95))}
+.todaycap{font-size:9px;color:#ffb03a;font-weight:700;margin-top:1px}
+@keyframes sheetFade{from{opacity:0}}
+@keyframes sheetUp{from{opacity:0;transform:translateY(26px)}}
 </style>
 </head>
 <body>
 <input type="file" id="upInp" accept="image/*,video/*" style="display:none">
-<div id="app"><div class="center"><div class="logo-load"><svg style="width:72px;height:72px" viewBox="0 0 24 24"><defs><linearGradient id="lgf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5e3a"/><stop offset="1" stop-color="#ffd23e"/></linearGradient></defs><path fill="url(#lgf)" d="M12 22c4.4 0 7-2.9 7-6.7 0-2.8-1.6-5.1-3.4-6.9-.4 1.3-1.2 2.3-2.3 2.9.3-2.9-1.2-6.3-3.6-8.3.4 3.1-1 4.9-2.6 6.6C5.6 11.2 5 13 5 15.3 5 19.1 7.6 22 12 22z"/></svg></div>Загружаем «Огонёк»…</div></div>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="ogFlameGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5e3a"/><stop offset="1" stop-color="#ffd23e"/></linearGradient><linearGradient id="ogFlameHalf" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0"><stop offset=".5" stop-color="#ff7a2a"/><stop offset=".5" stop-color="#3a3a46"/></linearGradient></defs></svg><div id="app"><div class="center"><div class="logo-load"><svg style="width:72px;height:72px" viewBox="0 0 24 24"><defs><linearGradient id="lgf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5e3a"/><stop offset="1" stop-color="#ffd23e"/></linearGradient></defs><path fill="url(#lgf)" d="M12 22c4.4 0 7-2.9 7-6.7 0-2.8-1.6-5.1-3.4-6.9-.4 1.3-1.2 2.3-2.3 2.9.3-2.9-1.2-6.3-3.6-8.3.4 3.1-1 4.9-2.6 6.6C5.6 11.2 5 13 5 15.3 5 19.1 7.6 22 12 22z"/></svg></div>Загружаем «Огонёк»…</div></div>
 <div class="nav" id="nav" style="display:none"></div>
 <div id="toast"></div>
 <script>
@@ -340,8 +398,45 @@ function toast(msg){ var t = document.getElementById('toast'); t.innerHTML = deE
 function achToast(d){ if(!d) return; var ms=[]; if(d.achNew && d.achNew.length) ms.push('🏆 Ачивка: ' + d.achNew.join(', ')); if(d.qDone && d.qDone.length) ms.push('🎯 Квест выполнен: ' + d.qDone.join(', ')); if(ms.length) setTimeout(function(){ toast(ms.join(' ')); }, 2600); }
 var API_URL = 'https://script.google.com/macros/s/AKfycbzfQ1rOd0rfsACHXVhZKgJG76w3k8mu8p2HAXA4c7Dg12VDj97TnEkzeRKo1ABzfGLMZA/exec';
 var __cbSeq = 0;
+var API_TTL = { maHome: 20000, maFriends: 20000, maFriendRequests: 15000, maChallenges: 20000, maChallenge: 15000, maRating: 30000, maTemplates: 600000, maHabits: 20000, maFriend: 15000, maBoot: 20000 };
+function apiSeed57(){
+  if (S._cacheSeeded) return;
+  S._cacheSeeded = true;
+  try {
+    var raw57 = localStorage.getItem('ogc_maHome');
+    if (raw57) { var parsed57 = JSON.parse(raw57); if (parsed57 && parsed57.ok) S._cache['maHome|[]'] = { ts: Date.now() - 21000, data: parsed57 }; }
+  } catch (e) {}
+}
 function api(name){
   var args = Array.prototype.slice.call(arguments, 1);
+  if (!S._cache) S._cache = {};
+  apiSeed57();
+  var key = name + '|' + JSON.stringify(args);
+  var ttl = API_TTL[name] || 0;
+  var ent = S._cache[key];
+  if (ent && ttl && Date.now() - ent.ts < ttl) return Promise.resolve(ent.data);
+  var p = apiNet(name, args).then(function(d){
+    if (d && d.ok !== false) {
+      if (ttl) {
+        S._cache[key] = { ts: Date.now(), data: d };
+        if (name === 'maHome') { try { localStorage.setItem('ogc_maHome', JSON.stringify(d)); } catch (e) {} }
+      } else {
+        S._cache = {};
+      }
+    }
+    return d;
+  });
+  if (ent && ttl) {
+    var stale57 = ent.data;
+    p.then(function(d){
+      if (!d || d.ok === false) return;
+      try { if (name === 'maHome' && S.route === 'home' && JSON.stringify(d) !== JSON.stringify(stale57)) renderHome(); } catch (e) {}
+    });
+    return Promise.resolve(stale57);
+  }
+  return p;
+}
+function apiNet(name, args){
   return new Promise(function(res, rej){
     var cb = '__og' + (++__cbSeq);
     var scr = document.createElement('script');
@@ -357,7 +452,8 @@ function api(name){
     document.head.appendChild(scr);
   });
 }
-function fail(e){ toast(typeof e === 'string' ? e : (e && e.message ? e.message : 'Ошибка, попробуйте ещё раз')); }
+
+function fail(e){ hideLoadBar(); toast(typeof e === 'string' ? e : (e && e.message ? e.message : 'Ошибка, попробуйте ещё раз')); }
 function fmtD(ts){ var d = new Date(Number(ts)); var p = function(x){ return x < 10 ? '0' + x : x; }; return p(d.getDate()) + '.' + p(d.getMonth()+1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 function openLink(u){ if (!u) return; try { if (tg && tg.openLink) { tg.openLink(u); return; } } catch(e){} window.open(u, '_blank'); }
 function go(route, param){ hap(); S.route = route; S.param = (param === undefined ? null : param); window.scrollTo(0,0); render(); }
@@ -372,7 +468,7 @@ var SVG = {
   person: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>',
   users: '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
   bell: '<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg>',
-  logoFlame: '<svg viewBox="0 0 24 24"><defs><linearGradient id="lgf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5e3a"/><stop offset="1" stop-color="#ffd23e"/></linearGradient></defs><path fill="url(#lgf)" d="M12 22c4.4 0 7-2.9 7-6.7 0-2.8-1.6-5.1-3.4-6.9-.4 1.3-1.2 2.3-2.3 2.9.3-2.9-1.2-6.3-3.6-8.3.4 3.1-1 4.9-2.6 6.6C5.6 11.2 5 13 5 15.3 5 19.1 7.6 22 12 22z"/></svg>'
+  logoFlame: '<svg class="flamefill" viewBox="0 0 24 24"><defs><linearGradient id="lgf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5e3a"/><stop offset="1" stop-color="#ffd23e"/></linearGradient></defs><path fill="url(#lgf)" d="M12 22c4.4 0 7-2.9 7-6.7 0-2.8-1.6-5.1-3.4-6.9-.4 1.3-1.2 2.3-2.3 2.9.3-2.9-1.2-6.3-3.6-8.3.4 3.1-1 4.9-2.6 6.6C5.6 11.2 5 13 5 15.3 5 19.1 7.6 22 12 22z"/></svg>'
 };
 var ICON_PATHS = {
   check: '<polyline points="20 6 9 17 4 12"/>',
@@ -465,8 +561,14 @@ function drawNav(){
   el.innerHTML = h;
   el.style.display = 'flex';
 }
-function view(html){ document.getElementById('app').innerHTML = deEmoji(html); drawNav(); }
-function loading(){ document.getElementById('app').innerHTML = '<div class="center"><div class="logo-load">' + SVG.logoFlame + '</div>Загрузка…</div>'; }
+function view(html){ S._booted = true; hideLoadBar(); document.getElementById('app').innerHTML = deEmoji(html); drawNav(); }
+function hideLoadBar(){ var b = document.getElementById('loadBar'); if (b) b.className = ''; }
+function loading(){
+  if (!S._booted) { document.getElementById('app').innerHTML = '<div class="center"><div class="logo-load">' + SVG.logoFlame + '</div>Загрузка…</div>'; return; }
+  var bar = document.getElementById('loadBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'loadBar'; document.body.appendChild(bar); }
+  bar.className = 'show';
+}
 
 /* ---------- главная ---------- */
 function toggleQuests(){
@@ -570,7 +672,7 @@ function homeQueueCard(it, big){
   }
   if (it.k === 'pair') {
     var p = it.x;
-    return '<div class="hrow"><div class="grow"><div class="hname">' + ic('users') + ' ' + esc(p.name) + ' отметил(а)ся с тобой</div><div class="hsub">ваш огонёк ' + (p.duo || 0) + ' дн. · закрой день пары</div></div><button class="' + btnCls + '" onclick="pairMarkFront(' + q(p.id) + ')">Отметиться</button></div>';
+    return '<div class="hrow"><div class="grow"><div class="hname">' + flameSvg59('lit', 17) + ' ' + esc(p.name) + ' отметил(а)ся с тобой</div><div class="hsub">огонёк пары ' + (p.duo || 0) + ' дн. · закрой день</div></div><button class="' + btnCls + '" onclick="pairMarkFront(' + q(p.id) + ')">Отметиться</button></div>';
   }
   if (it.k === 'conf') {
     var c = it.x;
@@ -588,14 +690,33 @@ function homeQueueCard(it, big){
   }
   if (it.k === 'ping') {
     var w = it.x;
-    return '<div class="hrow"><div class="grow"><div class="hname">' + ic('users') + ' ' + esc(w.name) + ' ещё не отметил(а)ся</div><div class="hsub">ты отметил(а)ся · ваш огонёк ' + (w.duo || 0) + ' дн.</div></div><button class="' + btnCls + ' sec" onclick="pairPingFront(' + q(w.id) + ')">Пинг</button></div>';
+    return '<div class="hrow"><div class="grow"><div class="hname">' + flameSvg59('lit', 17) + ' ' + esc(w.name) + ' ещё не отметил(а)ся</div><div class="hsub">ты отметил(а)ся · огонёк пары ' + (w.duo || 0) + ' дн.</div></div><button class="' + btnCls + ' sec" onclick="pairPingFront(' + q(w.id) + ')">Пинг</button></div>';
   }
   return '';
 }
+function patchPairCache57(fid){
+  if (!S._cache) return;
+  fid = String(fid);
+  function patchOne(p57){
+    if (!p57 || p57.my) return;
+    p57.my = true;
+    if (p57.fr) { p57.closed = true; p57.duo = (p57.duo || 0) + 1; }
+    p57.pinged = false; p57.pingQ = false;
+  }
+  Object.keys(S._cache).forEach(function(k){
+    var d57 = S._cache[k].data;
+    if (!d57) return;
+    if (d57.pairs) d57.pairs.forEach(function(p57){ if (String(p57.id) === fid) patchOne(p57); });
+    if (d57.items) d57.items.forEach(function(it57){ if (String(it57.id) === fid && it57.pair) patchOne(it57.pair); });
+    if (d57.pair && String(d57.id) === fid) patchOne(d57.pair);
+  });
+}
 function pairMarkFront(fid){
   hap();
+  patchPairCache57(fid);
+  render();
   api('maPairMark', fid).then(function(d){
-    if (!d.ok) { toast(d.error); return; }
+    if (!d.ok) { toast(d.error); render(); return; }
     achToast(d);
     if (d.milestone) {
       toast('Огонёк пары достиг ' + d.pair.duo + ' дней!');
@@ -606,6 +727,7 @@ function pairMarkFront(fid){
     render();
   }).catch(fail);
 }
+
 function pairPingFront(fid){
   hap();
   api('maPairPing', fid).then(function(d){
@@ -1218,7 +1340,7 @@ function renderCh(id){
       else h += '<div class="sub" style="margin-top:6px">Отчёт без превью — обнови страницу, если он не показался</div>';
       h += '<div class="kbd"><button class="btn small green" onclick="chAct(' + q(c.id) + ',' + q('confirm') + ')">' + ic('check') + ' Засчитать</button>';
       h += '<button class="btn small red" onclick="rejOpen()">' + ic('x') + ' Не засчитано</button></div>';
-      h += '<div id="rejBox" style="display:none;margin-top:8px"><textarea class="input" id="rejText" maxlength="500" placeholder="Что не так? Напарник сможет прислать исправленное фото до дедлайна"></textarea><button class="btn small" onclick="chRejSend(' + q(c.id) + ')">Отправить отказ</button> <button class="btn small ghost" onclick="rejClose()">Отмена</button></div>';
+      h += '<div id="rejBox" style="display:none;margin-top:8px"><div class="sub" style="margin-bottom:6px">Напарник сможет прислать исправленное фото до дедлайна</div><textarea class="input" id="rejText" maxlength="500" placeholder="Что не так?"></textarea><button class="btn small" onclick="chRejSend(' + q(c.id) + ')">Отправить отказ</button> <button class="btn small ghost" onclick="rejClose()">Отмена</button></div>';
       h += '</div>';
     }
     if (d.reworkToday) h += '<div class="gcard"><b>' + ic('wrench') + ' Отчёт не принят</b>' + (d.reworkComment ? ': «' + esc(d.reworkComment) + '»' : '') + '<div class="sub">Исправь до ' + c.dl + ':00 — стрик не сгорит!</div></div>';
@@ -1285,7 +1407,7 @@ function renderHabits(){
       else h += '<div class="check on">✓</div>';
       h += '<button class="btn small ghost" onclick="delHabit(' + hb.idx + ')">🗑</button></div>';
     }
-    h += '<div class="gcard" style="margin-top:12px"><h3>➕ Новая привычка</h3><input class="input" id="habName" maxlength="30" placeholder="Например: Пить воду, Читать 20 страниц"><button class="btn" onclick="addHabit()">Добавить</button></div>';
+    h += '<div class="gcard" style="margin-top:12px"><h3>' + ic('plus') + ' Новая привычка</h3><input class="input" id="habName" maxlength="30" placeholder="Название привычки"><div class="sub" style="margin:6px 0">Например: «Пить воду» или «Читать 20 страниц»</div><button class="btn" onclick="addHabit()">Добавить</button></div>';
     view(h);
   }).catch(fail);
 }
@@ -1323,12 +1445,20 @@ function renderRating(){
     } else {
       h += '<div class="gcard"><div class="row"><div class="grow"><div class="sub">Твой ник в рейтинге</div><div class="name">' + esc(d.nick) + '</div></div>';
       h += '<button class="btn small ghost" onclick="lbSet(false)">' + ic('ban') + ' Выйти</button></div>';
-      h += '<input class="input" id="nickInp" maxlength="20" placeholder="Новый ник (2–20 символов, без ссылок и рекламы)"><button class="btn sec" onclick="saveNick()">' + ic('pencil') + ' Сменить ник</button></div>';
+      h += '<input class="input" id="nickInp" maxlength="20" placeholder="Новый ник"><div class="sub" style="margin:6px 0">2–20 символов, без ссылок и рекламы</div><button class="btn sec" onclick="saveNick()">' + ic('pencil') + ' Сменить ник</button></div>';
     }
     h += '<div class="lbtabs" data-tour="lbtabs" id="lbTabs">' + lbTabsHtml() + '</div>';
     h += '<div id="lbList">' + lbListHtml(d) + '</div>';
     view(h);
   }).catch(fail);
+}
+function lbTab(t){
+  S.lbTab = t;
+  hap();
+  var tabsEl = document.getElementById('lbTabs');
+  if (tabsEl) tabsEl.innerHTML = deEmoji(lbTabsHtml());
+  var listEl = document.getElementById('lbList');
+  if (listEl && S.lb) listEl.innerHTML = deEmoji(lbListHtml(S.lb));
 }
 function lbTabsHtml(){
   var tabs = [['now', 'Сейчас'], ['legends', 'Рекорды']];
@@ -1367,7 +1497,7 @@ function lbListHtml(d){
 
 function lbRow(i, r, unit){
   var place = (i === 0 ? ic('medal', 'ic-gold') : (i === 1 ? ic('medal', 'ic-silver') : (i === 2 ? ic('medal', 'ic-bronze') : (i + 1))));
-  return '<div class="lb-row' + (r.me ? ' me' : '') + '"><div class="lb-place">' + place + '</div><div style="flex:1" class="name">' + esc(r.nick) + (r.me ? ' <span class="chip fire">это ты</span>' : '') + (r.tier ? ' <span class="sub">· ' + esc(r.tier) + ' ур. ' + r.lv + '</span>' : '') + '</div><div><b>' + r.val + '</b> <span class="sub">' + unit + '</span></div></div>';
+  return '<div class="lb-row' + (r.me ? ' me' : '') + '"><div class="lb-place">' + place + '</div><div style="flex:1" class="name">' + esc(r.nick) + (r.me ? ' <span class="chip fire">это ты</span>' : '') + (r.tier ? ' <span class="sub">· ' + esc(r.tier) + ' ур.&nbsp;' + r.lv + '</span>' : '') + '</div><div><b>' + r.val + '</b> <span class="sub">' + unit + '</span></div></div>';
 }
 function lbSet(on){
   hap();
@@ -1442,40 +1572,66 @@ function pairNextMilestone(duo){
   for (var i = 0; i < ms.length; i++) if (duo < ms[i]) return ms[i];
   return 0;
 }
+var FLAME_D = 'M12 22c4.4 0 7-2.9 7-6.7 0-2.8-1.6-5.1-3.4-6.9-.4 1.3-1.2 2.3-2.3 2.9.3-2.9-1.2-6.3-3.6-8.3.4 3.1-1 4.9-2.6 6.6C5.6 11.2 5 13 5 15.3 5 19.1 7.6 22 12 22z';
+function flameSvg59(kind, px){
+  var st = 'width:' + px + 'px;height:' + px + 'px';
+  if (kind === 'lit') return '<svg class="litf" style="' + st + '" viewBox="0 0 24 24"><path fill="url(#ogFlameGrad)" d="' + FLAME_D + '"/></svg>';
+  if (kind === 'half') return '<svg style="' + st + '" viewBox="0 0 24 24"><path fill="url(#ogFlameHalf)" d="' + FLAME_D + '"/></svg>';
+  if (kind === 'dim') return '<svg class="unlitf" style="' + st + '" viewBox="0 0 24 24"><path fill="#6a6a7a" d="' + FLAME_D + '"/></svg>';
+  return '<svg class="unlitf" style="' + st + '" viewBox="0 0 24 24"><path fill="#8a8a9a" d="' + FLAME_D + '"/></svg>';
+}
+function pairPillHtml(st, p, name){
+  if (st === 'closed') return '<span class="pill closed">День закрыт</span>';
+  if (st === 'needme') return '<span class="pill need">Твой ход</span>';
+  if (st === 'waiting') return '<span class="pill wait">Ждём друга</span>';
+  if (p && p.atRisk) return '<span class="pill risk">Остывает</span>';
+  return '<span class="pill nonep">Сегодня без отметки</span>';
+}
+function pairFlamesHtml(p, name){
+  var st = pairStateOf(p);
+  var h = '';
+  if (st === 'closed') {
+    h += '<div class="p-merged">' + flameSvg59('lit', 96) + '<span class="p-num">' + (p.duo || 0) + '</span><span class="p-cap">ДНЕЙ ВМЕСТЕ</span></div>';
+    h += '<span class="p-ember" style="left:44%;bottom:52%;width:5px;height:5px"></span><span class="p-ember" style="left:56%;bottom:48%;width:4px;height:4px;animation-delay:.7s"></span><span class="p-ember" style="left:50%;bottom:56%;width:6px;height:6px;animation-delay:1.4s"></span>';
+    h += '<div class="p-checks"><span class="ok">Ты — отмечено</span><span class="ok">' + esc(name) + ' — отмечено</span></div>';
+    return h;
+  }
+  var risky = p.atRisk && st === 'none';
+  h += '<div class="p-flames">';
+  if (risky) h += '<span class="p-smoke" style="left:36%"></span><span class="p-smoke s2" style="left:58%"></span>';
+  h += '<div class="p-cell"><span class="p-fl">' + flameSvg59(p.my ? 'lit' : (risky ? 'dim' : 'grey'), 52) + '<span class="p-ava me">Я</span></span><div class="p-who ' + (p.my ? 'on' : 'off') + '">Ты' + (p.my ? ' — горит' : ' — ещё нет') + '</div></div>';
+  h += '<div class="p-plus">+</div>';
+  h += '<div class="p-cell"><span class="p-fl' + (st === 'waiting' ? ' waitpulse' : '') + '">' + flameSvg59(p.fr ? 'lit' : (risky ? 'dim' : 'grey'), 52) + '<span class="p-ava fr">' + esc((name || '?').charAt(0)) + '</span></span><div class="p-who ' + (p.fr ? 'on' : 'off') + '">' + esc(name) + (p.fr ? ' — горит' : (st === 'waiting' ? ' — ждём' : ' — ещё нет')) + '</div></div>';
+  h += '</div>';
+  h += '<div class="p-duo">ваш огонёк — <b>' + (p.duo || 0) + '</b> дн.</div>';
+  return h;
+}
 function pairCardHtml(it, first){
   var p = it.pair || {};
   var st = pairStateOf(p);
-  var h = '<div class="list-item pairrow' + (st === 'needme' ? ' needme' : '') + '"' + (first ? ' data-tour="pair-first"' : '') + ' style="align-items:flex-start">';
-  h += '<div class="pair-stack tap" onclick="go(' + q('friend') + ',' + q(it.id) + ')"><img class="ava" src="' + (it.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><img class="ava pair-ava2" style="width:26px;height:26px" src="' + ((S.me && S.me.ava) || AVA_A) + '" onerror="this.onerror=null;this.src=AVA_A"></div>';
-  h += '<div class="grow" style="min-width:0"><div class="name tap" onclick="go(' + q('friend') + ',' + q(it.id) + ')">' + esc(it.name) + '</div>';
-  if (st === 'closed') h += '<div class="sub">День пары закрыт</div>';
-  else if (st === 'needme') h += '<div class="sub">Отметил(а)ся с тобой · твой ход</div>';
-  else if (st === 'waiting') h += '<div class="sub">Ты отметил(а)ся · ждём друга</div>';
-  else h += '<div class="sub">' + (p.atRisk ? 'Пропуск вчера — серия остывает' : 'Сегодня ещё без отметки') + '</div>';
+  var h = '<div class="card pcard' + (st === 'closed' ? ' hot' : '') + (p.atRisk && st !== 'closed' ? ' risk' : '') + '"' + (first ? ' data-tour="pair-first"' : '') + '>';
+  h += '<div class="p-head tap" onclick="go(' + q('friend') + ',' + q(it.id) + ')"><span class="name">' + esc(it.name) + '</span>' + pairPillHtml(st, p, it.name) + '</div>';
+  h += pairFlamesHtml(p, it.name);
+  var nm = pairNextMilestone(p.duo || 0);
+  if (nm && nm - (p.duo || 0) <= 10) h += '<div class="sub" style="text-align:center;margin-top:6px">До ' + nm + ' дней вместе осталось ' + (nm - (p.duo || 0)) + '</div>';
   if (st === 'needme') {
-    h += '<button class="btn small" style="margin-top:8px" onclick="pairMarkFront(' + q(it.id) + ')">Отметиться с ' + esc(it.name) + '</button>';
+    h += '<button class="btn" onclick="pairMarkFront(' + q(it.id) + ')">' + flameSvg59('lit', 18) + ' Зажечь огонёк вместе</button>';
   } else if (st === 'waiting') {
-    if (p.pinged) h += '<div class="sub" style="margin-top:8px">Пинг отправлен сегодня</div>';
-    else if (p.pingQ) h += '<div class="sub" style="margin-top:8px">Пинг встанет в вечернюю сводку</div>';
-    else h += '<button class="btn small sec" style="margin-top:8px" onclick="pairPingFront(' + q(it.id) + ')">Пинг другу</button>';
+    if (p.pinged) h += '<div class="sub" style="text-align:center;margin-top:10px">Пинг отправлен сегодня</div>';
+    else if (p.pingQ) h += '<div class="sub" style="text-align:center;margin-top:10px">Пинг встанет в вечернюю сводку</div>';
+    else h += '<button class="btn sec" onclick="pairPingFront(' + q(it.id) + ')">' + ic('send') + ' Пинг другу</button>';
   } else if (st === 'none') {
-    h += '<button class="btn small sec" style="margin-top:8px" onclick="pairMarkFront(' + q(it.id) + ')">' + (p.atRisk ? ic('warn') + ' Спасти серию: отметиться' : 'Отметиться с ' + esc(it.name)) + '</button>';
+    h += '<button class="btn sec" onclick="pairMarkFront(' + q(it.id) + ')">' + (p.atRisk ? ic('warn') + ' Спасти огонёк: отметиться' : ic('check') + ' Отметиться') + '</button>';
   }
-  if (st === 'closed') {
-    var nm = pairNextMilestone(p.duo || 0);
-    if (nm && nm - (p.duo || 0) <= 10) h += '<div class="sub" style="margin-top:6px">До ' + nm + ' дней вместе осталось ' + (nm - (p.duo || 0)) + '</div>';
-  }
-  h += '</div>';
-  h += '<div style="text-align:right;flex:none"><div class="' + (p.atRisk && st !== 'closed' ? 'pair-flame-dim' : '') + '" style="font-weight:900;white-space:nowrap">' + ic('flame') + ' ' + (p.duo || 0) + '</div><div class="sub">дней вместе</div></div>';
   h += '</div>';
   return h;
 }
 function renderFriends(){
   loading();
-  Promise.all([api('maFriends'), api('maFriendRequests')]).then(function(res){
-    var fr = res[0], rq = res[1] || {};
-    if (!fr.ok) { view('<div class="center">' + esc(fr.error) + '</div>'); return; }
-    var items = fr.items || [];
+  api('maFriends').then(function(d){
+    if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
+    var items = d.items || [];
+    var rq = { incoming: d.incoming || [], outgoing: d.outgoing || [] };
     var closedN = 0, needN = 0, waitN = 0;
     items.forEach(function(it){
       var st = pairStateOf(it.pair);
@@ -1501,8 +1657,8 @@ function renderFriends(){
         h += '<div class="list-item"><img class="ava" src="' + (r2.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(r2.name) + '</div><div class="sub">хочет добавиться в друзья</div></div><button class="btn small green" onclick="freqAct(' + q(r2.id) + ',' + q('accept') + ')">' + ic('check') + ' Принять</button><button class="btn small sec" onclick="freqAct(' + q(r2.id) + ',' + q('reject') + ')">' + ic('x') + '</button></div>';
       });
     }
-    h += '<div class="gcard"><div class="gcard-h"><div class="t">Сегодня с друзьями</div><div class="sub">' + closedN + ' из ' + items.length + ' пар закрыто</div></div><div class="pbar"><i style="width:' + (items.length ? Math.round(100 * closedN / items.length) : 0) + '%"></i></div><div class="sub">День пары засчитывается, когда отметили оба. Недозакрытые пары — самые срочные.</div></div>';
-    h += '<div class="segbtns" style="margin-bottom:12px">';
+    h += '<div class="gcard"><div style="font-size:18px;font-weight:800;overflow-wrap:anywhere">Сегодня с друзьями</div><div class="sub" style="margin-top:2px">Закрыто пар: ' + closedN + ' из ' + items.length + (needN ? ' · твой ход в ' + needN : '') + '</div><div class="pbar" style="margin-top:10px"><i style="width:' + (items.length ? Math.round(100 * closedN / items.length) : 0) + '%"></i></div><div class="sub" style="margin-top:8px">День пары засчитывается, когда отметили оба. Недозакрытые пары — самые срочные.</div></div>';
+    h += '<div class="segbtns frfilters">';
     [['all', 'Все · ' + items.length], ['needme', 'Твой ход · ' + needN], ['waiting', 'Ждём друга · ' + waitN], ['closed', 'Готово · ' + closedN]].forEach(function(t){
       h += '<button class="' + (S.frFilter === t[0] ? 'on' : '') + '" onclick="setFrFilter(' + q(t[0]) + ')">' + t[1] + '</button>';
     });
@@ -1516,15 +1672,16 @@ function renderFriends(){
     view(h);
   }).catch(fail);
 }
+
 function setFrFilter(f){ S.frFilter = f; hap(); renderFriends(); }
 function openAddFriendSheet(){
   var old = document.getElementById('addOv');
   if (old) old.remove();
   var ov = document.createElement('div');
   ov.id = 'addOv';
-  ov.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:70px 16px 20px');
+  ov.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:70px 16px 20px;animation:sheetFade .25s ease');
   var myId = S.me && S.me.id ? String(S.me.id) : '';
-  ov.innerHTML = '<div style="background:#1b1b22;border-radius:20px;padding:18px;max-width:420px;width:100%;color:#fff">'
+  ov.innerHTML = '<div style="background:#20202a;border:1px solid #33334a;border-radius:20px;padding:18px;max-width:420px;width:100%;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.55);animation:sheetUp .3s cubic-bezier(.2,.9,.3,1.12)">'
     + '<div style="font-size:18px;font-weight:700;margin-bottom:10px">' + ic('users') + ' Добавить друга</div>'
     + '<div class="sub" style="margin-bottom:10px">Введи ID друга — ему придёт заявка прямо в приложении.</div>'
     + '<div class="row"><input class="input" id="friendIdInp" inputmode="numeric" placeholder="ID друга" style="flex:1;margin:0;font-size:16px;min-width:0"><button class="btn" style="width:auto;margin:0" onclick="addFriendById()">' + ic('plus') + ' Добавить</button></div>'
@@ -1532,8 +1689,8 @@ function openAddFriendSheet(){
     + '<div class="sub" style="margin-bottom:8px">Или отправь другу свой ID — он введёт его у себя:</div>'
     + '<div class="row" style="align-items:center"><span class="idcode" style="font-size:20px;cursor:pointer" onclick="copyMyId()" title="Копировать ID">' + esc(myId || '…') + '</span><button class="btn small sec" style="margin-left:auto" onclick="copyMyId()">Копировать</button></div>'
     + '<div style="border-top:1px solid #2c2c38;margin:16px 0"></div>'
-    + '<button class="btn sec" onclick="inviteFriend()">' + ic('link') + ' Пригласить по ссылке</button>'
-    + '<button class="btn ghost" style="margin-top:8px" onclick="document.getElementById(\'addOv\').remove()">Закрыть</button></div>';
+    + '<button class="btn" onclick="inviteFriend()">' + ic('link') + ' Пригласить по ссылке</button>'
+    + '<button class="btn ghost" style="margin-top:8px;border:1px solid #45455a;background:#23232e" onclick="document.getElementById(\'addOv\').remove()">Закрыть</button></div>';
   ov.addEventListener('click', function(e){ if (e.target === ov) ov.remove(); });
   document.body.appendChild(ov);
   if (!myId) {
@@ -1545,16 +1702,16 @@ function openAddFriendSheet(){
 
 function renderProfile(){
   loading();
-  Promise.all([api('maHome'), api('maFriends'), api('maFriendRequests')]).then(function(res){
-    var d = res[0], fr = res[1], frq = res[2] || {};
+  api('maHome').then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     S.me = d.me;
     S.profStats = { ci: d.ci ? d.ci.streak : 0, ciTotal: d.ci ? d.ci.total : 0, best: d.best };
     var achAll = (d.me && d.me.ach) || [];
     var achGot = achAll.filter(function(a){ return a.got; });
-    var items = (fr && fr.items) || [];
+    var frCount = d.frCount || 0;
     var closedN = 0;
-    items.forEach(function(it){ if (it.pair && it.pair.closed) closedN++; });
+    (d.pairs || []).forEach(function(p){ if (p.closed) closedN++; });
+    var frInN = (d.frIncoming || []).length;
     var habList = d.habits || [];
     var habDoneC = 0;
     habList.forEach(function(x){ if (x.today) habDoneC++; });
@@ -1574,14 +1731,14 @@ function renderProfile(){
     h += '</div></div>';
     h += '<button class="btn" data-tour="share-btn" style="margin-bottom:14px" onclick="openProfileShare()">' + ic('camera') + ' Поделиться своим результатом</button>';
     h += '<div class="section-title">Разделы</div><div class="gcard">';
-    h += '<div class="list-item tap" data-tour="friends-row" onclick="go(' + q('friends') + ')"><span style="font-size:24px">' + ic('users') + '</span><div class="grow"><div class="name">Друзья</div><div class="sub">' + items.length + ' друзей · сегодня закрыто пар: ' + closedN + ((frq.incoming && frq.incoming.length) ? ' · заявка в друзья: ' + frq.incoming.length : '') + '</div></div><div style="color:var(--hint)">›</div></div>';
+    h += '<div class="list-item tap" data-tour="friends-row" onclick="go(' + q('friends') + ')"><span style="font-size:24px">' + ic('users') + '</span><div class="grow"><div class="name">Друзья</div><div class="sub">' + frCount + ' друзей · сегодня закрыто пар: ' + closedN + (frInN ? ' · заявка в друзья: ' + frInN : '') + '</div></div><div style="color:var(--hint)">›</div></div>';
     h += '<div class="list-item tap" data-tour="rating-row" onclick="go(' + q('rating') + ')"><span class="ic">' + SVG.stats + '</span><div class="grow"><div class="name">Рейтинг</div><div class="sub">' + (d.place ? 'ты #' + d.place + ' в лиге' : 'витрина живых огней') + '</div></div><div style="color:var(--hint)">›</div></div>';
     h += '<div class="list-item tap" data-tour="habits-row" onclick="go(' + q('habits') + ')"><span style="font-size:24px">' + ic('heart') + '</span><div class="grow"><div class="name">Привычки</div><div class="sub">' + (habList.length ? ('отмечено сегодня: ' + habDoneC + '/' + habList.length) : 'добавь первую привычку') + '</div></div><div style="color:var(--hint)">›</div></div>';
     h += '<div class="list-item tap" data-tour="quests-row" onclick="toggleQuestsP()"><span style="font-size:24px">' + ic('target') + '</span><div class="grow"><div class="name">Квесты недели</div><div class="sub">' + (nextQ ? esc(nextQ.title) + ' · ' + nextQ.prog + '/' + nextQ.goal : 'все квесты выполнены') + '</div></div><div class="sub">' + qDoneN + '/' + qList.length + '</div><div style="color:var(--hint)">' + ic('down') + '</div></div>';
     h += '<div id="questDetailP" style="display:none">';
     qList.forEach(function(qq){
       var pct = Math.min(100, Math.round(100 * qq.prog / qq.goal));
-      h += '<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + (qq.done ? ic('check') + ' ' : '') + esc(qq.title) + '</span><span class="sub">' + qq.prog + '/' + qq.goal + ' · +' + qq.reward + ' exp</span></div><div class="pbar"><i style="width:' + pct + '%"></i></div></div>';
+      h += '<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>' + (qq.done ? ic('check') + ' ' : '') + esc(qq.title) + '</span><span class="sub">' + qq.prog + '/' + qq.goal + ' · +' + qq.reward + ' exp</span></div><div class="pbar"><i style="width:' + pct + '%"></i></div></div>';
     });
     h += '</div></div>';
     if (achAll.length) {
@@ -1632,23 +1789,32 @@ function renderFriend(fid){
     h += '<div style="max-width:320px;margin:2px auto 0">' + lvlBarHtml(d.lvl) + '</div>';
     h += '<div class="chipsline"><span class="chip">' + ic('flame') + ' стрик ' + d.streak + '</span><span class="chip">лучшая ' + d.best + '</span><span class="chip">' + ic('check') + ' отчётов ' + d.okReports + '</span><span class="chip">челленджей с тобой ' + d.common + '</span></div>';
     h += '</div>';
-    h += '<div class="gcard"><div class="gcard-h"><div class="t">' + ic('users') + ' Парная отметка</div><div class="sub">' + ic('flame') + ' ' + (p.duo || 0) + ' дн. вместе</div></div>';
+    h += '<div class="gcard pcard' + (st === 'closed' ? ' hot' : '') + (p.atRisk && st !== 'closed' ? ' risk' : '') + '"><div class="gcard-h"><div class="t">' + flameSvg59('lit', 18) + ' Парная отметка</div><div class="sub">' + (p.duo || 0) + ' дн. вместе</div></div>';
     if (st === 'closed') {
-      h += '<div class="sub">День пары закрыт. Огонёк растёт, пока вы оба отмечаетесь каждый день.</div>';
+      h += '<div class="sub" style="text-align:center">День пары закрыт. Огонёк растёт, пока вы оба отмечаетесь каждый день.</div>';
     } else if (st === 'needme') {
-      h += '<div class="sub" style="margin-bottom:10px">' + esc(d.name) + ' отметил(а)ся с тобой — твой ход.</div><button class="btn" onclick="pairMarkFront(' + q(d.id) + ')">Отметиться с ' + esc(d.name) + '</button>';
+      h += '<div class="sub" style="text-align:center;margin-bottom:4px">' + esc(d.name) + ' отметил(а)ся с тобой — твой ход</div>';
     } else if (st === 'waiting') {
-      if (p.pinged) h += '<div class="sub">Ты отметил(а)ся, пинг отправлен сегодня. Ждём ' + esc(d.name) + '.</div>';
-      else if (p.pingQ) h += '<div class="sub">Ты отметил(а)ся. Пинг встанет в вечернюю сводку.</div>';
-      else h += '<div class="sub" style="margin-bottom:10px">Ты отметил(а)ся. Осталось дождаться ' + esc(d.name) + '.</div><button class="btn sec" onclick="pairPingFront(' + q(d.id) + ')">' + ic('send') + ' Пинг другу</button>';
+      h += '<div class="sub" style="text-align:center;margin-bottom:4px">Ты отметил(а)ся. Осталось дождаться ' + esc(d.name) + '</div>';
     } else {
-      h += '<div class="sub" style="margin-bottom:10px">' + (p.atRisk ? 'Пропуск вчера — серия пары остывает. Отметься сегодня, чтобы спасти её.' : 'Сегодня вы ещё не отмечались. Поставь свою отметку — друг подхватит.') + '</div><button class="btn sec" onclick="pairMarkFront(' + q(d.id) + ')">Отметиться с ' + esc(d.name) + '</button>';
+      h += '<div class="sub" style="text-align:center;margin-bottom:4px">' + (p.atRisk ? 'Пропуск вчера — огонёк остывает. Отметься сегодня, чтобы спасти его.' : 'Сегодня вы ещё не отмечались. Поставь свою отметку — друг подхватит.') + '</div>';
+    }
+    h += pairFlamesHtml(p, d.name);
+    if (st === 'needme') {
+      h += '<button class="btn" onclick="pairMarkFront(' + q(d.id) + ')">' + flameSvg59('lit', 18) + ' Зажечь огонёк вместе</button>';
+    } else if (st === 'waiting') {
+      if (p.pinged) h += '<div class="sub" style="text-align:center;margin-top:10px">Пинг отправлен сегодня</div>';
+      else if (p.pingQ) h += '<div class="sub" style="text-align:center;margin-top:10px">Пинг встанет в вечернюю сводку</div>';
+      else h += '<button class="btn sec" onclick="pairPingFront(' + q(d.id) + ')">' + ic('send') + ' Пинг другу</button>';
+    } else if (st === 'none') {
+      h += '<button class="btn sec" onclick="pairMarkFront(' + q(d.id) + ')">' + (p.atRisk ? ic('warn') + ' Спасти огонёк: отметиться' : ic('check') + ' Отметиться') + '</button>';
     }
     if (p.hist && p.hist.length) {
-      h += '<div class="sub" style="margin-top:14px;margin-bottom:2px">Последние 14 дней: кружок — день пары, точки снизу — ты и друг</div><div class="hist14">';
+      h += '<div class="sub" style="margin-top:16px">След огня за 14 дней: полный — закрыли вдвоём, половинка — один из вас, серый — пропуск</div><div class="ftrail">';
       p.hist.forEach(function(x, i){
-        var cls = x.closed ? 'full' : ((x.my || x.fr) ? 'half' : '');
-        h += '<div class="hd ' + cls + (i === p.hist.length - 1 ? ' today' : '') + '"><i class="me' + (x.my ? ' on' : '') + '"></i><i class="fr' + (x.fr ? ' on' : '') + '"></i></div>';
+        var kind = x.closed ? 'lit' : ((x.my || x.fr) ? 'half' : 'grey');
+        var isToday = i === p.hist.length - 1;
+        h += '<div class="fd' + (isToday ? ' today' : '') + '">' + flameSvg59(kind, 20) + (isToday ? '<div class="todaycap">сегодня</div>' : '') + '</div>';
       });
       h += '</div>';
     }
@@ -2028,6 +2194,7 @@ function ncPick(btn){
   NC[btn.getAttribute('data-f')] = Number(btn.getAttribute('data-v'));
   var sibs = btn.parentNode.querySelectorAll('button');
   for (var i = 0; i < sibs.length; i++) sibs[i].className = (sibs[i] === btn ? 'on' : '');
+  ncFreqLine57();
 }
 function ncFriend(el, id){
   hap();
@@ -2040,12 +2207,19 @@ function ncFriend(el, id){
   if (btn && nm) btn.innerHTML = ic('send') + ' Вызвать ' + esc(nm.textContent);
 }
 
+function ncFreqLine57(){
+  var el = document.getElementById('ncFreqTxt');
+  if (!el || !NC) return;
+  var f57 = NC.freq === 1 ? 'Каждый день' : (NC.freq === 2 ? 'Раз в 2 дня' : (NC.freq === 3 ? 'Раз в 3 дня' : 'Раз в неделю'));
+  el.textContent = f57 + ', дедлайн ' + NC.dl + ':00';
+}
 function ncTpl(freq, days, dl, title){
   hap();
   NC.freq = freq; NC.days = days; NC.dl = dl;
   var inp = document.getElementById('ncTitle');
   if (inp) inp.value = title;
   syncSeg('ncFreq', NC.freq); syncSeg('ncDays', NC.days); syncSeg('ncDl', NC.dl);
+  ncFreqLine57();
 }
 function syncSeg(id, val){
   var box = document.getElementById(id);
@@ -2081,14 +2255,14 @@ function renderNewCh(){
       h += '<div class="list-item tap" data-fid="' + f.id + '" onclick="ncFriend(this,' + q(f.id) + ')"><img class="ava" src="' + (f.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(f.name) + '</div><div class="sub">' + ic('flame') + ' ' + sub + '</div></div></div>';
     });
     h += '</div>';
-    h += '<div class="gcard"><h3>2. На что спорим?</h3><div class="segbtns">';
+    h += '<div class="gcard"><h3>2. На что спорим?</h3><div class="segbtns tplgrid">';
     var tpls = (tp && tp.items) || [];
     tpls.forEach(function(t){
       h += '<button onclick="ncTpl(' + t.freq + ',' + t.days + ',' + t.dl + ',' + q(t.title) + ')">' + esc(t.title) + '</button>';
     });
-    h += '</div><input class="input" id="ncTitle" maxlength="60" placeholder="Или своё: например, Планка каждый день" style="margin-top:8px"></div>';
+    h += '</div><input class="input" id="ncTitle" maxlength="60" placeholder="Своё название челленджа" style="margin-top:8px"><div class="sub" style="margin-top:6px">Например: «Планка каждый день» — друг увидит название в вызове</div></div>';
     h += '<div class="gcard"><h3>3. На сколько дней?</h3><div class="segbtns" id="ncDays">' + ncSeg('days', [7,14,30,90], ['7 дней','14 дней','30 дней','90 дней'], NC.days) + '</div>';
-    h += '<div class="sub" style="margin-top:6px">Каждый день, дедлайн 21:00 · <span class="tap" style="color:var(--amber);font-weight:800" onclick="ncMore()">ещё настройки ›</span></div>';
+    h += '<div class="sub" style="margin-top:6px" id="ncFreqTxt">Каждый день, дедлайн 21:00</div><button class="btn small sec" style="margin-top:8px" onclick="ncMore()">ещё настройки</button></div>';
     h += '<div id="ncMore" style="display:none"><h3 style="margin-top:12px">Как часто отчитываться?</h3><div class="segbtns" id="ncFreq">' + ncSeg('freq', [1,2,3,7], ['Каждый день','Раз в 2 дня','Раз в 3 дня','Раз в неделю'], NC.freq) + '</div>';
     h += '<h3>Дедлайн (час отчёта)</h3><div class="segbtns" id="ncDl">' + ncSeg('dl', [12,18,20,21,23], ['12:00','18:00','20:00','21:00','23:00'], NC.dl) + '</div></div></div>';
     h += '<button class="btn" id="ncSubmitBtn" onclick="ncSubmit()">' + ic('send') + ' Отправить вызов</button>';
@@ -2596,6 +2770,6 @@ if (!INIT) {
   });
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fc5ba118418294',t:'MTc5ODI0OTAyMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fc5ba118418294',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fc8cc30f478294',t:'MTc5ODI1MTAzNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fc8cc30f478294',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
