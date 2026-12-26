@@ -438,6 +438,8 @@ function api(name){
   var ttl = API_TTL[name] || 0;
   var ent = S._cache[key];
   if (ent && ttl && Date.now() - ent.ts < ttl) return Promise.resolve(ent.data);
+  if (!S._inflight58) S._inflight58 = {};
+  if (S._inflight58[key]) return S._inflight58[key];
   var p = apiNet(name, args).then(function(d){
     if (d && d.ok !== false) {
       if (ttl) {
@@ -449,6 +451,8 @@ function api(name){
     }
     return d;
   });
+  S._inflight58[key] = p;
+  p.then(function(){ delete S._inflight58[key]; }, function(){ delete S._inflight58[key]; });
   if (ent && ttl) {
     var stale57 = ent.data;
     p.then(function(d){
@@ -639,9 +643,12 @@ function schedulePrefetch58(){
   if (S._prefetch58) return;
   S._prefetch58 = true;
   setTimeout(function(){
-    ['maFriends', 'maChallenges', 'maRating', 'maHabits'].forEach(function(n){
-      try { api(n); } catch (e) {}
-    });
+    var seq58 = ['maFriends', 'maChallenges', 'maRating', 'maHabits'];
+    (function next58(i){
+      if (i >= seq58.length) return;
+      var nxt58 = function(){ setTimeout(function(){ next58(i + 1); }, 350); };
+      try { api(seq58[i]).then(nxt58, nxt58); } catch (e) { nxt58(); }
+    })(0);
   }, 700);
 }
 function renderHome(){
@@ -3197,5 +3204,5 @@ if (!INIT) {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fd4116fb868294',t:'MTc5ODI1ODQyMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fd4116fb868294',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
