@@ -13,7 +13,7 @@
 }
 *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent}
 body{background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; padding:0 0 96px 0; font-size:15px}
-#app{padding:14px 16px; min-height:60vh}
+#app{padding:36px 16px 14px; min-height:60vh}
 .center{display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:70vh; text-align:center; color:var(--hint)}
 .logo-load{font-size:64px; margin-bottom:12px; animation:pulse 1.6s infinite}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
@@ -63,9 +63,8 @@ body{background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMac
 .labA{text-align:left;padding-bottom:9px}
 .labA b{font-size:16px;display:block}
 .labA span{color:#9a9aa8;font-size:12px}
-.chipA{display:inline-block;margin-top:10px;background:#33200f;color:#ffb03a;border:1px solid rgba(255,140,20,.4);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700}
 .mascot-wrap65{position:relative;display:inline-block;line-height:0}
-.ci-badge65{position:absolute;right:-16px;bottom:12px;display:inline-flex;align-items:center;gap:5px;background:#2a1a08;border:1.5px solid #ff8a3a;color:#ffd9a8;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:900;line-height:1.2;box-shadow:0 6px 16px rgba(0,0,0,.45);z-index:2}
+.ci-badge65{display:inline-flex;align-items:center;gap:7px;background:#2a1a08;border:2px solid #ff8a3a;color:#ffd9a8;border-radius:999px;padding:9px 20px;font-size:22px;font-weight:900;line-height:1.15;box-shadow:0 8px 20px rgba(0,0,0,.5)}
 .fr-status65{display:flex;align-items:center;gap:7px;margin:2px 2px 7px;font-size:13.5px;color:#c9c9d8}
 .fr-status65 b{color:var(--amber)}
 
@@ -164,7 +163,7 @@ body.fs .nav{padding-bottom:calc(12px + var(--fsb,0px))}
 .tour-card .intro-dots{margin-bottom:12px}
 .lvlbadge{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:20px;background:var(--inner);border:1px solid var(--glow-border);font-size:13px;font-weight:800;color:var(--text)}
 .lvlbadge i{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
-.lvlbar{height:8px;background:var(--inner);border-radius:6px;margin-top:8px;overflow:hidden}
+.lvlbar{height:10px;background:rgba(255,255,255,.14);border-radius:6px;margin-top:8px;overflow:hidden}
 .lvlbar>div{height:100%;background:linear-gradient(90deg,var(--fire1),var(--fire2));border-radius:6px;transition:width .6s ease}
 .lvl-t0{border-color:#6b7280}
 .lvl-card.lvl-t0{box-shadow:0 0 6px rgba(120,130,150,.22)}
@@ -206,7 +205,6 @@ body.fs .nav{padding-bottom:calc(12px + var(--fsb,0px))}
 .stat .l{font-size:11px; color:var(--hint); margin-top:2px}
 #toast{position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:#33333f; color:#fff; padding:10px 18px; border-radius:12px; font-size:14px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:99; max-width:90%; text-align:center}
 #toast.show{opacity:1}
-.back{color:var(--amber); font-size:14px; margin-bottom:10px; display:inline-block}
 .section-title{font-size:13px; color:var(--amber); text-transform:uppercase; letter-spacing:1px; margin:18px 0 8px; font-weight:700}
 .kbd{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
 
@@ -238,6 +236,8 @@ body.fs .nav{padding-bottom:calc(12px + var(--fsb,0px))}
 .segbtns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
 .segbtns button{flex:1;min-width:60px;padding:9px 4px;border-radius:10px;border:1px solid #333;background:#17171f;color:#cfcfdc;font-size:14px}
 .segbtns button.on{background:linear-gradient(135deg,#ff5e3a,#ffb03a);color:#fff;border-color:transparent;font-weight:700}
+.hub-done67{display:flex;align-items:center;justify-content:center;gap:7px;background:#14301f;color:#3ddc84;font-weight:800;font-size:13.5px;border-radius:14px;padding:11px}
+
 textarea.input{height:84px;resize:vertical}
 @keyframes ciPop{0%{transform:scale(1)}40%{transform:scale(1.35) rotate(-4deg)}100%{transform:scale(1)}}
 .ci-pop{animation:ciPop .45s ease}
@@ -559,15 +559,15 @@ function deEmoji(s) {
 
 var NAV = [
   { r:'home', svg:'home', t:'Главная' },
-  { r:'challenges', svg:'swords', t:'Дуэли' },
+  { r:'challenges', svg:'swords', t:'Вызовы' },
   { r:'habits', svg:'flame', t:'', center:true },
   { r:'friends', svg:'users', t:'Друзья' },
   { r:'profile', svg:'person', t:'Профиль' }
 ];
 function navGroup37(r){
-  if (r === 'challenges') return S.route === 'challenges' || S.route === 'ch' || S.route === 'newch';
+  if (r === 'challenges') return S.route === 'challenges' || S.route === 'ch' || S.route === 'newch' || S.route === 'habits';
   if (r === 'friends') return S.route === 'friends' || S.route === 'friend';
-  if (r === 'profile') return ['profile','rating','habits','ach','help','support','admin','admThread'].indexOf(S.route) >= 0;
+  if (r === 'profile') return ['profile','rating','ach','help','support','admin','admThread'].indexOf(S.route) >= 0;
   return S.route === r;
 }
 function drawNav(){
@@ -575,7 +575,7 @@ function drawNav(){
   for (var i = 0; i < NAV.length; i++) {
     var n = NAV[i];
     if (n.center) {
-      h += '<div class="nav-center"><div class="nav-flame" data-tour="nav-checkin" onclick="doCheckin()">' + SVG[n.svg] + '</div></div>';
+      h += '<div class="nav-center"><div class="nav-flame" data-tour="nav-checkin" onclick="openTodayHub67()">' + SVG[n.svg] + '</div></div>';
     } else {
       h += '<div class="nav-it' + (navGroup37(n.r) ? ' act' : '') + '" data-tour="nav-' + n.r + '" onclick="go(' + q(n.r) + ')"><span class="ico">' + SVG[n.svg] + '</span>' + n.t + '</div>';
     }
@@ -664,19 +664,11 @@ function renderHome(){
     S.notifs = { freqs: freqs, conf: conf, offs: offs, todo: todo, pairs: pairs };
     var ciStreak = (d.ci && d.ci.streak) || 0;
     var ciBest = (d.ci && d.ci.best) || 0;
-    var chipTxt = '';
-    if (d.place) chipTxt += '#' + d.place + ' в лиге';
-    if (d.ci && d.ci.freezeAvail) chipTxt += (chipTxt ? ' · ' : '') + 'заморозка доступна';
     var h = '';
     h += '<div class="header"><div class="logo"><span class="flameico">' + SVG.logoFlame + '</span><span class="txt">Огонёк</span></div>';
     h += '<div class="bell" onclick="openNotifs()">' + SVG.bell + ((offs.length || conf.length || freqs.length || needMe) ? '<span class="dot"></span>' : '') + '</div></div>';
-    h += '<div class="stageA" data-tour="hero"><div class="glowA"></div><div class="bubA">' + moodPhrase(mood, d) + '</div><span class="mascot-wrap65"><img src="' + MASCOT + '" class="mascotA mascot mood-' + mood + '" onclick="mascotTap(this)" style="cursor:pointer"><span class="ci-badge65">' + flameSvg59('lit', 15) + ciStreak + ' дн.</span></span>';
-    if (d.duel) {
-      h += '<div><span class="chipA tap" onclick="go(' + q('ch') + ',' + q(d.duel.id) + ')">' + ic('flame') + ' ' + (d.duel.duo || 0) + ' дн. · дуэль с ' + esc(d.duel.otherName) + '</span></div>';
-    } else {
-      h += '<div><span class="chipA">' + ic('flame') + ' лучшая серия чек-инов: ' + ciBest + ' дн.</span></div>';
-    }
-    if (chipTxt) h += '<div><span class="chipA">' + esc(chipTxt) + '</span></div>';
+    h += '<div class="stageA" data-tour="hero"><div class="glowA"></div><div class="bubA">' + moodPhrase(mood, d) + '</div><span class="mascot-wrap65"><img src="' + MASCOT + '" class="mascotA mascot mood-' + mood + '" onclick="mascotTap(this)" style="cursor:pointer"></span>';
+    h += '<div style="margin-top:14px"><span class="ci-badge65">' + flameSvg59('lit', 26) + ciStreak + ' дн.</span></div>';
     h += '</div>';
     var items = [];
     if (todo.length) items.push({ k: 'todo', x: todo[0] });
@@ -700,7 +692,7 @@ function renderHome(){
       h += '<div class="gcard tap" onclick="go(' + q('friends') + ')"><div class="gcard-h"><div class="t">' + flameSvg59('lit', 18) + ' С друзьями сегодня</div><div class="sub">' + pairsClosed65 + ' из ' + pairs.length + ' закрыто</div></div><div class="pbar" style="margin:2px 0 0"><i style="width:' + ppct65 + '%"></i></div></div>';
     }
     h += '<div class="stat-grid" style="margin-bottom:14px">';
-    h += '<div class="stat"><div class="v">' + ciStreak + '</div><div class="l">серия чек-инов</div></div>';
+    h += '<div class="stat"><div class="v" style="font-size:34px;line-height:1.1">' + ciStreak + '</div><div class="l">серия чек-инов</div></div>';
     h += '<div class="stat"><div class="v">' + ((d.ci && d.ci.total) || 0) + '</div><div class="l">всего чек-инов</div></div>';
     h += '<div class="stat"><div class="v">' + ciBest + '</div><div class="l">лучшая серия</div></div>';
     h += '</div>';
@@ -1451,6 +1443,7 @@ function renderChallenges(){
   loading();
   api('maChallenges').then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
+    if ((S.duelTab67 || 'friend') === 'solo') { renderHabitsSoloInto67(); return; }
     var groups = { offerMe: [], offerOut: [], active: [], done: [] };
     for (var i = 0; i < d.items.length; i++) {
       var c = d.items[i];
@@ -1459,9 +1452,10 @@ function renderChallenges(){
       else if (c.status === 'active') groups.active.push(c);
       else groups.done.push(c);
     }
-    var h = '<h2><span class="ic">' + SVG.swords + '</span> Дуэли</h2>';
+    var h = '<h2><span class="ic">' + SVG.swords + '</span> Вызовы</h2>';
+    h += duelSegHtml67();
     h += '<button class="btn" data-tour="create-ch" style="margin-bottom:14px" onclick="go(' + q('newch') + ')">' + ic('plus') + ' Создать вызов</button>';
-    if (!d.items.length) h += '<div class="empty" data-tour="ch-first">Пока нет дуэлей — создай первую кнопкой выше</div>';
+    if (!d.items.length) h += '<div class="empty" data-tour="ch-first">Пока нет вызовов — создай первую кнопкой выше</div>';
     var k;
     if (groups.offerMe.length) h += '<div class="section-title">' + ic('mail') + ' Тебя вызывают</div>';
     for (k = 0; k < groups.offerMe.length; k++) {
@@ -1517,8 +1511,7 @@ function renderCh(id){
   api('maChallenge', id).then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var c = d.ch;
-    var h = '<span class="back" onclick="go(' + q('challenges') + ')">‹ Назад</span>';
-    h += '<h2>' + esc(c.title) + '</h2>';
+    var h = '<h2>' + esc(c.title) + '</h2>';
     h += '<div class="sub" style="margin-bottom:12px">с ' + esc(c.otherName) + ' · ' + (c.freq === 1 ? 'каждый день' : 'раз в ' + c.freq + ' дн.') + ' · до ' + c.dl + ':00</div>';
     h += '<div class="gcard"><div class="duel"><div class="duel-row">';
     h += '<div class="duel-side"><img src="' + (d.avaA || AVA_A) + '" onerror="this.onerror=null;this.src=AVA_A"><div class="duel-name">' + (c.a === d.myId ? 'Ты' : esc(d.nameA)) + '</div><div class="duel-streak">' + d.stA.cur + ' ' + ic('flame') + '</div><div class="sub">' + ic('check') + ' ' + d.stA.ok + ' ' + ic('x') + ' ' + d.stA.fail + '</div></div>';
@@ -1586,22 +1579,162 @@ function renderCh(id){
   }).catch(fail);
 }
 
+function duelSegHtml67() {
+  var solo67 = (S.duelTab67 || 'friend') === 'solo';
+  return '<div class="segbtns" style="margin-bottom:14px">' +
+    '<button class="' + (solo67 ? '' : 'on') + '" onclick="setDuelTab67(\'friend\')">С другом</button>' +
+    '<button class="' + (solo67 ? 'on' : '') + '" onclick="setDuelTab67(\'solo\')">' + ic('target') + ' Самому себе</button>' +
+    '</div>';
+}
+function setDuelTab67(t) { S.duelTab67 = t; hap(); renderChallenges(); }
+function habitsSoloHtml67(items67) {
+  var done67 = 0;
+  items67.forEach(function (hb67) { if (hb67.today) done67++; });
+  var h = '<div class="gcard"><div class="gcard-h"><div class="t">Новая привычка</div><div class="sub">вызов самому себе</div></div>';
+  h += '<div class="row"><input class="input" id="habName" maxlength="30" placeholder="Название привычки" style="flex:1;margin:0;min-width:0"><button class="btn" style="width:auto;margin:0" onclick="addHabitCtx67()">Добавить</button></div>';
+  h += '<div class="sub" style="margin-top:8px">Например: «Пить воду» или «Читать 20 страниц». Без фото и соперника: отметка каждый день, стрик растёт.</div></div>';
+  h += '<div class="gcard"><div class="gcard-h"><div class="t">Твои привычки</div><div class="sub">' + (items67.length ? ('отмечено ' + done67 + ' из ' + items67.length) : 'пока пусто') + '</div></div>';
+  if (!items67.length) h += '<div class="sub" style="text-align:center;padding:10px 0 4px">Пока нет привычек — добавь первую выше</div>';
+  items67.forEach(function (hb67) {
+    h += '<div class="hrow" style="background:var(--inner)"><div class="grow"><div class="hname">' + esc(hb67.title) + '</div><div class="hsub">' + (hb67.today ? 'сегодня отмечено' : 'отметь сегодня') + ' · стрик ' + (hb67.streak || 0) + ' дн.</div></div>';
+    h += hb67.today ? '<span class="chip fire">' + ic('check') + ' готово</span>' : '<button class="btn small" onclick="markHabitCtx67(' + hb67.idx + ')">Отметить</button>';
+    h += '<button class="btn small ghost" style="width:auto" onclick="delHabitCtx67(' + hb67.idx + ')">' + ic('trash') + '</button></div>';
+  });
+  h += '</div>';
+  return h;
+}
+function renderHabitsSoloInto67() {
+  api('maHabits').then(function (d) {
+    if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
+    var h = '<h2><span class="ic">' + SVG.swords + '</span> Вызовы</h2>';
+    h += duelSegHtml67();
+    h += habitsSoloHtml67(d.items || []);
+    view(h);
+  }).catch(fail);
+}
+function refreshHabitsCtx67() {
+  if (S.route === 'challenges') renderChallenges(); else renderHabits();
+}
+function markHabitCtx67(idx) {
+  hap();
+  api('maHabitMark', idx).then(function (d) {
+    if (!d.ok) { toast(d.error); return; }
+    toast('Отмечено! Стрик: ' + d.streak + ' дн. ' + randomPhrase());
+    achToast(d);
+    refreshHabitsCtx67();
+  }).catch(fail);
+}
+function addHabitCtx67() {
+  var el = document.getElementById('habName');
+  var v = el ? el.value : '';
+  if (!v || !String(v).trim()) { toast('Сначала напиши название привычки'); return; }
+  hap();
+  api('maHabitAdd', v).then(function (d) {
+    if (!d.ok) { toast(d.error); return; }
+    toast('Привычка добавлена');
+    refreshHabitsCtx67();
+  }).catch(fail);
+}
+function delHabitCtx67(idx) {
+  tg.showConfirm('Удалить привычку и её стрик?', function (ok) {
+    if (!ok) return;
+    api('maHabitDel', idx).then(function (d) {
+      if (!d.ok) { toast(d.error); return; }
+      toast('Удалено');
+      refreshHabitsCtx67();
+    }).catch(fail);
+  });
+}
+function closeTodayHub67() {
+  var ov = document.getElementById('todayOv');
+  if (ov) ov.remove();
+}
+function fillTodayHub67(ov, d, habits67) {
+  var sheetEl = ov.querySelector('#todaySheet');
+  if (!sheetEl) return;
+  var ci67 = d.ci || {};
+  var habDone67 = 0;
+  habits67.forEach(function (hb67) { if (hb67.today) habDone67++; });
+  var need67 = (d.pairs || []).filter(function (p67) { return p67.fr && !p67.my; });
+  var h = '<div style="display:flex;align-items:center;margin-bottom:12px"><div style="font-size:18px;font-weight:800">' + flameSvg59('lit', 20) + ' Сегодня</div><button class="btn small ghost" style="width:auto;margin-left:auto" onclick="closeTodayHub67()">' + ic('x') + '</button></div>';
+  if (ci67.doneToday) {
+    h += '<div class="hub-done67">' + ic('check') + ' Чек-ин дня сделан · серия ' + (ci67.streak || 0) + ' дн.</div>';
+  } else {
+    h += '<button class="btn" onclick="hubCheckin67()">' + ic('flame') + ' Чек-ин дня · сейчас серия ' + (ci67.streak || 0) + ' дн.</button>';
+  }
+  h += '<div class="section-title">' + ic('target') + ' Привычки · отмечено ' + habDone67 + ' из ' + habits67.length + '</div>';
+  if (!habits67.length) {
+    h += '<div class="sub">Пока нет привычек</div>';
+  } else {
+    habits67.forEach(function (hb67) {
+      h += '<div class="hrow" style="background:var(--inner)"><div class="grow"><div class="hname">' + esc(hb67.title) + '</div><div class="hsub">' + (hb67.today ? 'сегодня отмечено' : 'отметь сегодня') + ' · стрик ' + (hb67.streak || 0) + ' дн.</div></div>';
+      h += hb67.today ? '<span class="chip fire">' + ic('check') + ' готово</span>' : '<button class="btn small" onclick="hubMarkHabit67(' + hb67.idx + ')">Отметить</button>';
+      h += '</div>';
+    });
+  }
+  if (need67.length) {
+    h += '<div class="section-title">' + flameSvg59('lit', 17) + ' Пары · твой ход</div>';
+    need67.forEach(function (p67) {
+      h += '<div class="hrow" style="background:var(--inner)"><div class="grow"><div class="hname">' + esc(p67.name) + '</div><div class="hsub">огонёк пары ' + (p67.duo || 0) + ' дн. · закрой день</div></div><button class="btn small" onclick="hubPairMark67(' + q(p67.id) + ')">Отметиться</button></div>';
+    });
+  }
+  h += '<button class="btn ghost" style="margin-top:16px" onclick="closeTodayHub67()">Закрыть</button>';
+  sheetEl.innerHTML = h;
+}
+function openTodayHub67() {
+  hap();
+  closeTodayHub67();
+  var ov = document.createElement('div');
+  ov.id = 'todayOv';
+  ov.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:flex-end;justify-content:center;animation:sheetFade .25s ease');
+  ov.innerHTML = '<div id="todaySheet" style="background:#20202a;border:1px solid #33334a;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:480px;max-height:86vh;overflow-y:auto;animation:sheetUp .3s cubic-bezier(.2,.9,.3,1.12)"><div class="sub" style="text-align:center;padding:28px 0">Загрузка…</div></div>';
+  ov.addEventListener('click', function (e) { if (e.target === ov) closeTodayHub67(); });
+  document.body.appendChild(ov);
+  api('maHome').then(function (d) {
+    if (!d.ok) { fillTodayHub67(ov, {}, []); return; }
+    S.me = d.me || S.me;
+    S.ci = d.ci;
+    api('maHabits').then(function (hd) {
+      fillTodayHub67(ov, d, (hd && hd.ok) ? (hd.items || []) : []);
+    }).catch(function () { fillTodayHub67(ov, d, []); });
+  }).catch(function () { fillTodayHub67(ov, {}, []); });
+}
+function hubCheckin67() {
+  closeTodayHub67();
+  doCheckin();
+}
+function hubMarkHabit67(idx) {
+  hap();
+  api('maHabitMark', idx).then(function (d) {
+    if (!d.ok) { toast(d.error); return; }
+    toast('Отмечено! Стрик: ' + d.streak + ' дн. ' + randomPhrase());
+    achToast(d);
+    openTodayHub67();
+  }).catch(fail);
+}
+function hubPairMark67(fid) {
+  hap();
+  api('maPairMark', fid).then(function (d) {
+    if (!d.ok) { toast(d.error); return; }
+    achToast(d);
+    if (d.milestone) {
+      toast('Огонёк пары достиг ' + d.pair.duo + ' дней!');
+      closeTodayHub67();
+      openPairShare(fid, d.pair.duo);
+    } else {
+      toast(d.closedNow ? 'День пары закрыт' : 'Отметка поставлена — ждём друга');
+      render();
+      openTodayHub67();
+    }
+  }).catch(fail);
+}
 /* ---------- привычки ---------- */
 function renderHabits(){
   loading();
   api('maHabits').then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
-    var h = '<h2>🔥 Привычки</h2><div class="sub" style="margin-bottom:12px">Отметки сам с собой — просто тап каждый день</div>';
-    if (!d.items.length) h += '<div class="empty">Пока пусто. Добавь первую привычку 👇</div>';
-    for (var i = 0; i < d.items.length; i++) {
-      var hb = d.items[i];
-      h += '<div class="hrow" style="background:var(--card);border:1px solid #24242e"><div class="grow"><div class="hname">' + esc(hb.title) + '</div>';
-      h += '<div class="hsub">' + (hb.streak ? hb.streak + ' дн. 🔥' : 'стрик 0') + (hb.today ? ' · сегодня ✅' : ' · отметь сегодня') + '</div></div>';
-      if (!hb.today) h += '<div class="check off" onclick="markHabit(' + hb.idx + ')">✔</div>';
-      else h += '<div class="check on">✓</div>';
-      h += '<button class="btn small ghost" onclick="delHabit(' + hb.idx + ')">🗑</button></div>';
-    }
-    h += '<div class="gcard" style="margin-top:12px"><h3>' + ic('plus') + ' Новая привычка</h3><input class="input" id="habName" maxlength="30" placeholder="Название привычки"><div class="sub" style="margin:6px 0">Например: «Пить воду» или «Читать 20 страниц»</div><button class="btn" onclick="addHabit()">Добавить</button></div>';
+    var h = '<h2>' + ic('target') + ' Привычки</h2><div class="sub" style="margin-bottom:12px">Вызов самому себе: отметка каждый день, без фото</div>';
+    h += habitsSoloHtml67(d.items || []);
     view(h);
   }).catch(fail);
 }
@@ -2007,7 +2140,7 @@ function renderProfile(){
     var h = '<h2>' + ic('user') + ' Профиль</h2>';
     h += '<div class="gcard' + lvlCardClass(d.me.lvl) + '"><div class="row"><img class="ava' + lvlFrameClass(d.me.lvl) + '" style="width:56px;height:56px" src="' + ((d.me && d.me.ava) || AVA_A) + '" onerror="this.onerror=null;this.src=AVA_A"><div class="grow"><div class="name" style="font-size:18px">' + esc(d.me.name) + '</div><div class="sub">' + (d.me.isAdmin ? 'администратор' : 'игрок «Огонька»') + '</div></div></div>';
     h += '<div style="margin-top:6px">' + lvlBadgeHtml(d.me.lvl) + '</div>';
-    h += '<div style="max-width:320px;margin:2px auto 0">' + lvlBarHtml(d.me.lvl) + '</div>';
+    h += '<div style="margin-top:8px">' + lvlBarHtml(d.me.lvl) + '</div>';
     h += '<div class="chipsline">';
     h += '<span class="chip">' + ic('flame') + ' стрик ' + d.streak + '</span>';
     h += '<span class="chip">лучшая ' + d.best + '</span>';
@@ -2016,12 +2149,9 @@ function renderProfile(){
     h += '<span class="chip">' + ic('flame') + ' чек-ин ' + (d.ci ? d.ci.streak : 0) + '</span>';
     h += '</div></div>';
     h += '<button class="btn" data-tour="share-btn" style="margin-bottom:14px" onclick="openProfileShare()">' + ic('camera') + ' Поделиться своим результатом</button>';
-    h += '<div class="section-title">Разделы</div><div class="gcard">';
-    h += '<div class="list-item tap" data-tour="friends-row" onclick="go(' + q('friends') + ')"><span style="font-size:24px">' + ic('users') + '</span><div class="grow"><div class="name">Друзья</div><div class="sub">' + frCount + ' друзей · сегодня закрыто пар: ' + closedN + (frInN ? ' · заявка в друзья: ' + frInN : '') + '</div></div><div style="color:var(--hint)">›</div></div>';
-    h += '<div class="list-item tap" data-tour="rating-row" onclick="go(' + q('rating') + ')"><span class="ic">' + SVG.stats + '</span><div class="grow"><div class="name">Рейтинг</div><div class="sub">' + (d.place ? 'ты #' + d.place + ' в лиге' : 'витрина живых огней') + '</div></div><div style="color:var(--hint)">›</div></div>';
-    h += '<div class="list-item tap" data-tour="habits-row" onclick="go(' + q('habits') + ')"><span style="font-size:24px">' + ic('heart') + '</span><div class="grow"><div class="name">Привычки</div><div class="sub">' + (habList.length ? ('отмечено сегодня: ' + habDoneC + '/' + habList.length) : 'добавь первую привычку') + '</div></div><div style="color:var(--hint)">›</div></div>';
-    h += '<div class="list-item tap" data-tour="quests-row" onclick="toggleQuestsP()"><span style="font-size:24px">' + ic('target') + '</span><div class="grow"><div class="name">Квесты недели</div><div class="sub">' + (nextQ ? esc(nextQ.title) + ' · ' + nextQ.prog + '/' + nextQ.goal : 'все квесты выполнены') + '</div></div><div class="sub">' + qDoneN + '/' + qList.length + '</div><div style="color:var(--hint)">' + ic('down') + '</div></div>';
-    h += '<div id="questDetailP" style="display:none">';
+    h += '<div class="card tap" data-tour="rating-row" onclick="go(' + q('rating') + ')"><div class="row"><span class="ic">' + SVG.stats + '</span><div class="grow"><div class="name">Рейтинг</div><div class="sub">' + (d.place ? 'ты #' + d.place + ' в лиге' : 'витрина живых огней') + '</div></div><div style="color:var(--hint)">›</div></div></div>';
+    h += '<div class="card tap" data-tour="quests-row" onclick="toggleQuestsP()"><div class="row"><span style="font-size:24px">' + ic('target') + '</span><div class="grow"><div class="name">Квесты недели</div><div class="sub">' + (nextQ ? esc(nextQ.title) + ' · ' + nextQ.prog + '/' + nextQ.goal : 'все квесты выполнены') + '</div></div><div class="sub">' + qDoneN + '/' + qList.length + '</div><div style="color:var(--hint)">' + ic('down') + '</div></div></div>';
+    h += '<div id="questDetailP" style="display:none" onclick="event.stopPropagation()">';
     qList.forEach(function(qq){
       var pct = Math.min(100, Math.round(100 * qq.prog / qq.goal));
       h += '<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>' + (qq.done ? ic('check') + ' ' : '') + esc(qq.title) + '</span><span class="sub">' + qq.prog + '/' + qq.goal + ' · +' + qq.reward + ' exp</span></div><div class="pbar"><i style="width:' + pct + '%"></i></div></div>';
@@ -2031,10 +2161,9 @@ function renderProfile(){
       var lastIcons = achGot.slice(-3).map(function(a){ return a.icon; }).join(' ');
       h += '<div class="card tap" data-tour="ach" onclick="go(' + q('ach') + ')"><div class="row"><span style="font-size:24px">' + ic('trophy') + '</span><div class="grow"><b>Ачивки</b> <span style="color:var(--amber);font-weight:800">' + achGot.length + ' из ' + achAll.length + '</span><div class="sub">' + (lastIcons ? 'последние: ' + esc(lastIcons) : 'пока нет полученных — загляни!') + '</div></div><div style="color:var(--hint)">›</div></div></div>';
     }
-    h += '<div class="card tap" onclick="go(' + q('help') + ')">' + ic('question') + ' <b>Как играть</b><div class="sub">Правила, отчёты и чек-ин</div></div>';
-    h += '<div class="card tap" onclick="go(' + q('support') + ')">' + ic('chat') + ' <b>Написать админу</b><div class="sub">Вопрос или проблема — ответ придёт в бот</div></div>';
-    if (d.me.isAdmin) h += '<div class="gcard tap" onclick="go(' + q('admin') + ')"><b>' + ic('gear') + ' Админка</b><div class="sub">Статистика, жалобы, переписка</div></div>';
-    h += '<div class="sub" style="text-align:center;margin-top:10px">ID и добавление друзей — в разделе «Друзья», кнопка «Друг»</div>';
+    h += '<div class="card tap" onclick="go(' + q('help') + ')"><div class="row"><span style="font-size:24px">' + ic('question') + '</span><div class="grow"><div class="name">Как играть</div><div class="sub">Правила, отчёты и чек-ин</div></div><div style="color:var(--hint)">›</div></div></div>';
+    h += '<div class="card tap" onclick="go(' + q('support') + ')"><div class="row"><span style="font-size:24px">' + ic('chat') + '</span><div class="grow"><div class="name">Написать админу</div><div class="sub">Вопрос или проблема — ответ придёт в бот</div></div><div style="color:var(--hint)">›</div></div></div>';
+    if (d.me.isAdmin) h += '<div class="card tap" onclick="go(' + q('admin') + ')"><div class="row"><span style="font-size:24px">' + ic('gear') + '</span><div class="grow"><div class="name">Админка</div><div class="sub">Статистика, жалобы, переписка</div></div><div style="color:var(--hint)">›</div></div></div>';
     view(h);
   }).catch(fail);
 }
@@ -2050,7 +2179,7 @@ function renderAch(){
     var ach = (d.me && d.me.ach) || [];
     var gotN = 0;
     ach.forEach(function(a){ if (a.got) gotN++; });
-    var h = '<span class="back" onclick="go(' + q('profile') + ')">‹ Назад</span><h2>🏆 Ачивки</h2>';
+    var h = '<h2>🏆 Ачивки</h2>';
     h += '<div class="sub" style="margin-bottom:10px">Получено ' + gotN + ' из ' + ach.length + ' · серые — ещё впереди 🔒</div>';
     h += '<div class="stat-grid">';
     ach.forEach(function(a){ h += '<div class="stat" style="' + (a.got ? '' : 'opacity:.45;filter:grayscale(1)') + '"><div style="font-size:26px">' + a.icon + '</div><div class="v" style="font-size:12px">' + esc(a.name) + '</div><div class="l">' + esc(a.desc) + '</div></div>'; });
@@ -2070,8 +2199,7 @@ function renderFriend(fid){
     var p = d.pair || {};
     var dispName63 = d.alias || d.name;
     var st = pairStateOf(p);
-    var h = '<span class="back" onclick="go(' + q('friends') + ')">‹ К друзьям</span>';
-    h += '<div class="gcard' + lvlCardClass(d.lvl) + '" style="text-align:center"><img class="ava' + lvlFrameClass(d.lvl) + '" style="width:72px;height:72px;margin:0 auto 8px" src="' + (d.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><h2>' + esc(dispName63) + '</h2>' + (d.alias && d.alias !== d.name ? '<div class="sub">в Telegram: ' + esc(d.name) + '</div>' : '') + '<button class="btn small ghost" style="width:auto;margin:6px 0 0;padding:4px 12px" onclick="focusAlias65()">' + ic('pencil') + ' Подпись для себя</button>';
+    var h = '<div class="gcard' + lvlCardClass(d.lvl) + '" style="text-align:center"><img class="ava' + lvlFrameClass(d.lvl) + '" style="width:72px;height:72px;margin:0 auto 8px" src="' + (d.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><h2>' + esc(dispName63) + '</h2>' + (d.alias && d.alias !== d.name ? '<div class="sub">в Telegram: ' + esc(d.name) + '</div>' : '') + '<button class="btn small ghost" style="width:auto;margin:6px 0 0;padding:4px 12px" onclick="focusAlias65()">Подпись для себя</button>';
     h += '<div style="margin-top:4px">' + lvlBadgeHtml(d.lvl) + '</div>';
     h += '<div style="max-width:320px;margin:2px auto 0">' + lvlBarHtml(d.lvl) + '</div>';
     h += '<div class="chipsline"><span class="chip">' + ic('flame') + ' стрик ' + d.streak + '</span><span class="chip">лучшая ' + d.best + '</span><span class="chip">' + ic('check') + ' отчётов ' + d.okReports + '</span><span class="chip">челленджей с тобой ' + d.common + '</span></div>';
@@ -2141,7 +2269,7 @@ function renderSupport(){
   loading();
   api('maSupport').then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
-    var h = '<span class="back" onclick="go(' + q('profile') + ')">‹ Назад</span><h2>💬 Связь с админом</h2>';
+    var h = '<h2>💬 Связь с админом</h2>';
     h += '<div class="sub" style="margin-bottom:12px">Переписка сохраняется — ответ придёт и сюда, и в бот</div>';
     if (!d.msgs.length) h += '<div class="empty">Напишите первым — админ ответит 🙌</div>';
     for (var i = 0; i < d.msgs.length; i++) {
@@ -2171,7 +2299,7 @@ function renderAdmin(){
     var st = res[0], cm = res[1], th = res[2];
     if (!st.ok) { view('<div class="center">' + esc(st.error) + '</div>'); return; }
     if (!S.admTab) S.admTab = 'main';
-    var h = '<span class="back" onclick="go(' + q('profile') + ')">‹ Назад</span><h2>' + ic('gear') + ' Админка</h2>';
+    var h = '<h2>' + ic('gear') + ' Админка</h2>';
     h += '<div class="stat-grid">';
     h += '<div class="stat"><div class="v">' + st.users + '</div><div class="l">игроков</div></div>';
     h += '<div class="stat"><div class="v">' + st.dau + '</div><div class="l">активны сегодня</div></div>';
@@ -2269,7 +2397,7 @@ function renderAdmThread(target){
   loading();
   api('maAdminThread', target).then(function(d){
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
-    var h = '<span class="back" onclick="go(' + q('admin') + ')">‹ Назад</span><h2>' + ic('chat') + ' ' + esc(d.name) + '</h2>';
+    var h = '<h2>' + ic('chat') + ' ' + esc(d.name) + '</h2>';
     for (var i = 0; i < d.msgs.length; i++) {
       var m = d.msgs[i];
       h += '<div class="msg ' + (m.f === 'a' ? 'me' : 'adm') + '">' + esc(m.t) + '<div class="t">' + (m.f === 'a' ? ic('shield') + ' Вы' : ic('user') + ' Игрок') + ' · ' + fmtD(m.ts) + '</div></div>';
@@ -2533,7 +2661,7 @@ function renderNewCh(){
     if (!fr.ok) { view('<div class="center">' + esc(fr.error) + '</div>'); return; }
     NC = { friend: null, freq: 1, days: 30, dl: 21 };
     var items = (fr.items || []).slice().sort(function(a, b){ return ((b.pair && b.pair.duo) || 0) - ((a.pair && a.pair.duo) || 0); });
-    var h = '<span class="back" onclick="go(' + q('challenges') + ')">‹ Назад</span><h2>' + ic('plus') + ' Новый челлендж</h2>';
+    var h = '<h2>' + ic('plus') + ' Новый челлендж</h2>';
     h += '<div class="gcard"><h3>1. С кем?</h3>';
     if (!items.length) h += '<div class="sub">Пока нет друзей. Добавь первого в разделе «Друзья».</div><button class="btn sec" style="margin-top:10px" onclick="go(' + q('friends') + ')">' + ic('users') + ' В раздел «Друзья»</button>';
     items.forEach(function(f){
@@ -2914,15 +3042,15 @@ var TOUR = null;
 var TOUR_STEPS = [
   { route:'home', sel:'[data-tour="hero"]', mode:'next', title:'Маскот и главный экран', text:'Это Огонёк — игра на слабо с друзьями. Ядро приложения — челлендж с другом: вы спорите на привычку и каждый день присылаете фото-доказательства. Пока оба в деле, огонёк дуэли растёт.' },
   { route:'home', sel:'[data-tour="today"]', mode:'next', title:'Сейчас важно', text:'На главном только то, что нужно сегодня: твой отчёт по дуэли, отметка в паре, входящий вызов или чек-ин. Максимум три дела — сделал одно, оно исчезло. Всё остальное лежит в разделах внизу.' },
-  { route:'home', sel:'[data-tour="nav-checkin"]', mode:'next', title:'Чек-ин в один тап', text:'Огонь в центре нижней панели — твой личный чек-ин на каждый день. Серия подряд дней растит огонёк, а если пропустишь день, разовая заморозка спасёт серию.' },
-  { route:'', sel:'[data-tour="nav-challenges"]', mode:'tap', title:'Дуэли', text:'Это сердце приложения: все челленджи с друзьями — активные, входящие вызовы и завершённые. Нажми на вкладку.' },
+  { route:'home', sel:'[data-tour="nav-checkin"]', mode:'next', title:'Все отметки на сегодня', text:'Огонь в центре нижней панели открывает «Сегодня»: чек-ин, привычки и парные отметки, ждущие твой ход — всё ежедневное в одном месте.' },
+  { route:'', sel:'[data-tour="nav-challenges"]', mode:'tap', title:'Вызовы', text:'Это сердце приложения: вызовы с друзьями (дуэли с фотоотчётами) и вызовы самому себе (привычки с ежедневной отметкой) — две вкладки одного раздела. Нажми на вкладку.' },
   { route:'challenges', sel:'[data-tour="create-ch"]', mode:'next', title:'Создать вызов', text:'Выбери друга (сверху те, с кем у тебя уже длинный общий огонёк), готовый шаблон или свой вариант и срок. Частота и дедлайн спрятаны под «ещё настройки». Друг получит вызов в боте и в приложении.' },
   { route:'challenges', sel:'[data-tour="ch-first"]', mode:'next', title:'Отчёты и победы', text:'Внутри дуэли — фото и видео с обеих сторон. Отправляй свои до дедлайна и подтверждай отчёты напарника. Не приняли отчёт — пришли исправленное фото до дедлайна, серия жива.' },
   { route:'', sel:'[data-tour="nav-friends"]', mode:'tap', title:'Друзья и парные отметки', text:'Лёгкая форма без ставок: каждый день вы с другом отмечаетесь в паре. Отметились оба — день вместе засчитался и огонёк пары вырос. Нажми на вкладку.' },
   { route:'friends', sel:'[data-tour="addfriend"]', mode:'next', title:'Добавить друга', text:'Кнопка «Друг» открывает одно место для добавления: ввод ID друга, твой ID с копированием и приглашение по ссылке. ID нужен только в момент, когда отправляешь его другу, поэтому экран друзей им не занят.' },
   { route:'friends', sel:'[data-tour="pair-first"]', mode:'next', title:'Парная отметка', text:'У каждой пары своё состояние: «твой ход», когда друг уже отметил; «ждём друга», когда отметил ты; круглая дата напоминает о цели. Пропуск пары — мягкий: огонёк остывает, и его можно спасти на следующий день.' },
   { route:'', sel:'[data-tour="nav-profile"]', mode:'tap', title:'Профиль', text:'Личное и прогресс: уровень, друзья, рейтинг, привычки, квесты и ачивки. Нажми на вкладку профиля.' },
-  { route:'profile', sel:'[data-tour="quests-row"]', mode:'next', title:'Квесты и привычки', text:'Личное живёт в профиле: квесты недели теперь про парные действия — закрыть день пары или подтвердить отчёт. Привычки — задачи наедине с собой, отмечай их в своём разделе.' },
+  { route:'profile', sel:'[data-tour="quests-row"]', mode:'next', title:'Квесты недели', text:'Квесты недели живут в профиле: задания про парные действия и привычки, награды — опытом. А сами привычки создаются и отмечаются в «Вызовах» (вкладка «Самому себе») и в хабе «Сегодня» по центральной кнопке.' },
   { route:'profile', sel:'[data-tour="rating-row"]', mode:'next', title:'Рейтинг', text:'Витрина живых огней: сначала пары «сейчас», рекорды за всё время — второй вкладкой. Кнопка «Только друзья» показывает вашу компанию. Участие включается в самом рейтинге.' },
   { route:'profile', sel:'[data-tour="share-btn"]', mode:'next', title:'Поделиться результатом', text:'Три формата на выбор: чат с Огоньком, ачивка и день самого долгого челленджа. В сторис улетает одной кнопкой.' },
   { route:'', sel:'[data-tour="nav-home"]', mode:'tap', title:'Главная', text:'Домой — на главный экран. Твой первый ход дня уже ждёт в блоке «Сейчас важно».' },
@@ -3072,5 +3200,5 @@ if (!INIT) {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fd35eb3e108294',t:'MTc5ODI1Nzk2Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fd35eb3e108294',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
