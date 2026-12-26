@@ -64,6 +64,11 @@ body{background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMac
 .labA b{font-size:16px;display:block}
 .labA span{color:#9a9aa8;font-size:12px}
 .chipA{display:inline-block;margin-top:10px;background:#33200f;color:#ffb03a;border:1px solid rgba(255,140,20,.4);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700}
+.mascot-wrap65{position:relative;display:inline-block;line-height:0}
+.ci-badge65{position:absolute;right:-16px;bottom:12px;display:inline-flex;align-items:center;gap:5px;background:#2a1a08;border:1.5px solid #ff8a3a;color:#ffd9a8;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:900;line-height:1.2;box-shadow:0 6px 16px rgba(0,0,0,.45);z-index:2}
+.fr-status65{display:flex;align-items:center;gap:7px;margin:2px 2px 7px;font-size:13.5px;color:#c9c9d8}
+.fr-status65 b{color:var(--amber)}
+
 .hero img{width:150px; height:150px; object-fit:contain; filter:drop-shadow(0 0 26px rgba(255,120,0,.45)); animation:float 3s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .streakbox{text-align:center}
@@ -665,11 +670,11 @@ function renderHome(){
     var h = '';
     h += '<div class="header"><div class="logo"><span class="flameico">' + SVG.logoFlame + '</span><span class="txt">Огонёк</span></div>';
     h += '<div class="bell" onclick="openNotifs()">' + SVG.bell + ((offs.length || conf.length || freqs.length || needMe) ? '<span class="dot"></span>' : '') + '</div></div>';
-    h += '<div class="stageA" data-tour="hero"><div class="glowA"></div><div class="bubA">' + moodPhrase(mood, d) + '</div><img src="' + MASCOT + '" class="mascotA mascot mood-' + mood + '" onclick="mascotTap(this)" style="cursor:pointer">';
+    h += '<div class="stageA" data-tour="hero"><div class="glowA"></div><div class="bubA">' + moodPhrase(mood, d) + '</div><span class="mascot-wrap65"><img src="' + MASCOT + '" class="mascotA mascot mood-' + mood + '" onclick="mascotTap(this)" style="cursor:pointer"><span class="ci-badge65">' + flameSvg59('lit', 15) + ciStreak + ' дн.</span></span>';
     if (d.duel) {
       h += '<div><span class="chipA tap" onclick="go(' + q('ch') + ',' + q(d.duel.id) + ')">' + ic('flame') + ' ' + (d.duel.duo || 0) + ' дн. · дуэль с ' + esc(d.duel.otherName) + '</span></div>';
     } else {
-      h += '<div><span class="chipA">' + ic('flame') + ' ' + ciStreak + ' дн. чек-ина · лучшая ' + ciBest + '</span></div>';
+      h += '<div><span class="chipA">' + ic('flame') + ' лучшая серия чек-инов: ' + ciBest + ' дн.</span></div>';
     }
     if (chipTxt) h += '<div><span class="chipA">' + esc(chipTxt) + '</span></div>';
     h += '</div>';
@@ -682,12 +687,34 @@ function renderHome(){
     if (freqs.length) items.push({ k: 'freq', x: freqs[0] });
     if (waiting) items.push({ k: 'ping', x: waiting });
     items = items.slice(0, 3);
-    h += '<div class="gcard" data-tour="today"><div class="gcard-h"><div class="t">Сейчас важно</div><div class="sub">' + (items.length ? items.length + ' дел(а)' : 'всё сделано') + '</div></div>';
+    h += '<div class="gcard" style="margin-top:18px" data-tour="today"><div class="gcard-h"><div class="t">Сейчас важно</div><div class="sub">' + (items.length ? items.length + ' дел(а)' : 'всё сделано') + '</div></div>';
     if (!items.length) {
-      h += '<div class="sub" style="text-align:center;padding:12px 4px 6px">На сегодня ничего не горит: отчёты, отметки и чек-ин закрыты. Остальное ждёт в разделах.</div>';
+      h += '<div class="sub" style="text-align:center;padding:10px 4px 4px">' + flameSvg59('lit', 22) + '<div style="margin-top:6px;color:var(--amber);font-weight:800;font-size:15px">Сегодня всё закрыто</div><div style="margin-top:2px">Отдыхай — завтра огонёк ждёт снова</div></div>';
     }
     for (var qi = 0; qi < items.length; qi++) h += homeQueueCard(items[qi], qi === 0);
     h += '</div>';
+    var pairsClosed65 = 0;
+    pairs.forEach(function (pp65) { if (pp65.closed) pairsClosed65++; });
+    if (pairs.length) {
+      var ppct65 = Math.round(100 * pairsClosed65 / pairs.length);
+      h += '<div class="gcard tap" onclick="go(' + q('friends') + ')"><div class="gcard-h"><div class="t">' + flameSvg59('lit', 18) + ' С друзьями сегодня</div><div class="sub">' + pairsClosed65 + ' из ' + pairs.length + ' закрыто</div></div><div class="pbar" style="margin:2px 0 0"><i style="width:' + ppct65 + '%"></i></div></div>';
+    }
+    h += '<div class="stat-grid" style="margin-bottom:14px">';
+    h += '<div class="stat"><div class="v">' + ciStreak + '</div><div class="l">серия чек-инов</div></div>';
+    h += '<div class="stat"><div class="v">' + ((d.ci && d.ci.total) || 0) + '</div><div class="l">всего чек-инов</div></div>';
+    h += '<div class="stat"><div class="v">' + ciBest + '</div><div class="l">лучшая серия</div></div>';
+    h += '</div>';
+    var quests65 = d.quests || [];
+    if (quests65.length) {
+      var qDone65 = 0;
+      quests65.forEach(function (qq65) { if (qq65.done) qDone65++; });
+      h += '<div class="gcard"><div class="gcard-h"><div class="t">Квесты недели</div><div class="sub">' + qDone65 + ' из ' + quests65.length + ' готово</div></div>';
+      quests65.forEach(function (qq65) {
+        var qp65 = qq65.goal ? Math.min(100, Math.round(100 * (qq65.prog || 0) / qq65.goal)) : 0;
+        h += '<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>' + (qq65.done ? ic('check') + ' ' : '') + esc(qq65.title) + '</span><span class="sub">' + (qq65.prog || 0) + '/' + qq65.goal + ' · +' + qq65.reward + ' XP</span></div><div class="pbar" style="margin-top:6px"><i style="width:' + qp65 + '%"></i></div></div>';
+      });
+      h += '</div>';
+    }
     view(h);
   }).catch(fail);
 }
@@ -1815,6 +1842,12 @@ function pairShareFront(fid, name, duo, frAva){
     try { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(appStartLink('fr_' + S.me.id)) + '&text=' + encodeURIComponent('Наш огонёк пары: я + ' + name + ' — ' + duo + ' ' + duoWord64 + ' вместе в «Огоньке»!')); } catch (e2) {}
   }
 }
+function focusAlias65(){
+  var el = document.getElementById('aliasInp');
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(function () { try { el.focus(); } catch (e) {} }, 350);
+}
 function clearFriendAlias63(fid){
   api('maFriendAlias', fid, '').then(function(d){
     if (!d.ok) { toast(d.error); return; }
@@ -1900,7 +1933,6 @@ function renderFriends(){
       return ((b.pair && b.pair.duo) || 0) - ((a.pair && a.pair.duo) || 0);
     });
     var h = '<div class="arow" style="display:flex;align-items:center;margin-bottom:4px"><h2 style="margin:0">' + ic('users') + ' Друзья</h2><button class="btn small" style="margin-left:auto" data-tour="addfriend" onclick="openAddFriendSheet()">' + ic('plus') + ' Друг</button></div>';
-    h += '<div class="sub" style="margin-bottom:12px">Парные отметки на каждый день: отметили оба — день вместе засчитался.</div>';
     if (rq.outgoing && rq.outgoing.length) h += '<div class="sub" style="margin-bottom:10px">Заявка ждёт ответа: ' + esc(rq.outgoing.map(function(o){ return o.name; }).join(', ')) + '</div>';
     if (rq.incoming && rq.incoming.length) {
       h += '<div class="section-title">Заявки в друзья</div>';
@@ -1908,7 +1940,10 @@ function renderFriends(){
         h += '<div class="list-item"><img class="ava" src="' + (r2.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(r2.name) + '</div><div class="sub">хочет добавиться в друзья</div></div><button class="btn small green" onclick="freqAct(' + q(r2.id) + ',' + q('accept') + ')">' + ic('check') + ' Принять</button><button class="btn small sec" onclick="freqAct(' + q(r2.id) + ',' + q('reject') + ')">' + ic('x') + '</button></div>';
       });
     }
-    h += '<div class="gcard"><div style="font-size:18px;font-weight:800;overflow-wrap:anywhere">Сегодня с друзьями</div><div class="sub" style="margin-top:2px">Закрыто пар: ' + closedN + ' из ' + items.length + (needN ? ' · твой ход в ' + needN : '') + '</div><div class="pbar" style="margin-top:10px"><i style="width:' + (items.length ? Math.round(100 * closedN / items.length) : 0) + '%"></i></div><div class="sub" style="margin-top:8px">День пары засчитывается, когда отметили оба. Недозакрытые пары — самые срочные.</div></div>';
+    if (items.length) {
+      h += '<div class="fr-status65">' + flameSvg59('lit', 17) + '<span>Сегодня закрыто <b>' + closedN + ' из ' + items.length + '</b>' + (needN ? ' · твой ход: ' + needN : '') + '</span></div>';
+      h += '<div class="pbar" style="margin-bottom:14px"><i style="width:' + Math.round(100 * closedN / items.length) + '%"></i></div>';
+    }
     h += '<div class="segbtns frfilters">';
     [['all', 'Все · ' + items.length], ['needme', 'Твой ход · ' + needN], ['waiting', 'Ждём друга · ' + waitN], ['closed', 'Готово · ' + closedN]].forEach(function(t){
       h += '<button class="' + (S.frFilter === t[0] ? 'on' : '') + '" onclick="setFrFilter(' + q(t[0]) + ')">' + t[1] + '</button>';
@@ -2036,7 +2071,7 @@ function renderFriend(fid){
     var dispName63 = d.alias || d.name;
     var st = pairStateOf(p);
     var h = '<span class="back" onclick="go(' + q('friends') + ')">‹ К друзьям</span>';
-    h += '<div class="gcard' + lvlCardClass(d.lvl) + '" style="text-align:center"><img class="ava' + lvlFrameClass(d.lvl) + '" style="width:72px;height:72px;margin:0 auto 8px" src="' + (d.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><h2>' + esc(dispName63) + '</h2>' + (d.alias && d.alias !== d.name ? '<div class="sub">в Telegram: ' + esc(d.name) + '</div>' : '');
+    h += '<div class="gcard' + lvlCardClass(d.lvl) + '" style="text-align:center"><img class="ava' + lvlFrameClass(d.lvl) + '" style="width:72px;height:72px;margin:0 auto 8px" src="' + (d.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><h2>' + esc(dispName63) + '</h2>' + (d.alias && d.alias !== d.name ? '<div class="sub">в Telegram: ' + esc(d.name) + '</div>' : '') + '<button class="btn small ghost" style="width:auto;margin:6px 0 0;padding:4px 12px" onclick="focusAlias65()">' + ic('pencil') + ' Подпись для себя</button>';
     h += '<div style="margin-top:4px">' + lvlBadgeHtml(d.lvl) + '</div>';
     h += '<div style="max-width:320px;margin:2px auto 0">' + lvlBarHtml(d.lvl) + '</div>';
     h += '<div class="chipsline"><span class="chip">' + ic('flame') + ' стрик ' + d.streak + '</span><span class="chip">лучшая ' + d.best + '</span><span class="chip">' + ic('check') + ' отчётов ' + d.okReports + '</span><span class="chip">челленджей с тобой ' + d.common + '</span></div>';
@@ -3037,5 +3072,5 @@ if (!INIT) {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fcebff5f288294',t:'MTc5ODI1NDkzNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fcebff5f288294',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
