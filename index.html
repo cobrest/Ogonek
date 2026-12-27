@@ -347,7 +347,6 @@ textarea.input{height:84px;resize:vertical}
 /* The centre action opens the daily checklist. */
 .nav-center{position:relative}
 .nav-flame{border:0;cursor:pointer}
-.nav-today76{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--text);pointer-events:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -686,7 +685,7 @@ function drawNav(){
   for (var i = 0; i < NAV.length; i++) {
     var n = NAV[i];
     if (n.center) {
-      h += '<div class="nav-center"><button type="button" class="nav-flame" aria-label="Сегодня" data-tour="nav-checkin" onclick="openTodayHub67()">' + SVG[n.svg] + '</button><span class="nav-today76">Сегодня</span></div>';
+      h += '<div class="nav-center"><button type="button" class="nav-flame" aria-label="Сегодня" data-tour="nav-checkin" onclick="openTodayHub67()">' + SVG[n.svg] + '</button></div>';
     } else {
       h += '<div class="nav-it' + (navGroup37(n.r) ? ' act' : '') + '" data-tour="nav-' + n.r + '" onclick="go(' + q(n.r) + ')"><span class="ico">' + SVG[n.svg] + '</span>' + n.t + '</div>';
     }
