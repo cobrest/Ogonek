@@ -375,6 +375,7 @@ if (!INIT) {
   } catch (e2) {}
 }
 var S = { me: null, bot: '', route: 'home', param: null };
+var TZOFF74 = -new Date().getTimezoneOffset();
 var APP_SHORT = "ogonek"; // короткое имя мини-аппа в BotFather (синхронно с APP_SHORTNAME на сервере)
 var REP_OPEN = null;
 // параметр входа: startapp-ссылка (initData) или #хеш кнопки web_app из уведомления
@@ -422,13 +423,46 @@ function achToast(d){ if(!d) return; var ms=[]; if(d.achNew && d.achNew.length) 
 var API_URL = 'https://script.google.com/macros/s/AKfycbzfQ1rOd0rfsACHXVhZKgJG76w3k8mu8p2HAXA4c7Dg12VDj97TnEkzeRKo1ABzfGLMZA/exec';
 var __cbSeq = 0;
 var API_TTL = { maHome: 60000, maFriends: 60000, maFriendRequests: 30000, maChallenges: 60000, maChallenge: 15000, maRating: 90000, maTemplates: 600000, maHabits: 60000, maFriend: 30000, maBoot: 30000 };
+var API_SNAPSHOTS = ['maHome', 'maFriends', 'maChallenges', 'maHabits', 'maRating', 'maTemplates'];
+var API_SNAPSHOT_MAX_AGE = 86400000;
+var API_MUTATIONS = new Set([
+  'maIntroSeen', 'maChAction', 'maHabitMark', 'maHabitAdd', 'maHabitDel',
+  'maLbSet', 'maNickSet', 'maFriendAdd', 'maFriendRequest', 'maFriendReqAction', 'maFriendRemove', 'maFriendAlias',
+  'maChCreate', 'maCheckin', 'maPairMark', 'maPairPing', 'maChPing', 'maComplaint', 'maSupportSend',
+  'maAdminResolve', 'maAdminReply', 'maAdminReset', 'maAdminBanSet', 'maAdminUnban', 'maAdminChStop',
+  'maAdminCleanup', 'maAdminRepairReps', 'maAdminUndo', 'maAdminRestorePlayer', 'maAdminRestoreChallenges', 'maAdminCompensate'
+]);
+function apiSnapshotKey(name){
+  var user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  var uid = user && user.id;
+  return uid ? 'ogc_api75_' + uid + '_' + name : '';
+}
 function apiSeed57(){
   if (S._cacheSeeded) return;
   S._cacheSeeded = true;
-  try {
-    var raw57 = localStorage.getItem('ogc_maHome');
-    if (raw57) { var parsed57 = JSON.parse(raw57); if (parsed57 && parsed57.ok) S._cache['maHome|[]'] = { ts: Date.now() - 21000, data: parsed57 }; }
-  } catch (e) {}
+  API_SNAPSHOTS.forEach(function(name){
+    var key = apiSnapshotKey(name);
+    if (!key) return;
+    try {
+      var saved = JSON.parse(localStorage.getItem(key));
+      var age = saved && Date.now() - saved.ts;
+      if (saved && saved.data && saved.data.ok && age >= 0 && age < API_SNAPSHOT_MAX_AGE) {
+        S._cache[name + '|[]'] = { ts: 0, data: saved.data };
+      } else if (saved) {
+        localStorage.removeItem(key);
+      }
+    } catch (e) {}
+  });
+}
+function apiInvalidate(){
+  S._apiGeneration = (S._apiGeneration || 0) + 1;
+  S._cache = {};
+  S._inflight58 = {};
+  API_SNAPSHOTS.forEach(function(name){
+    if (name === 'maTemplates') return;
+    var key = apiSnapshotKey(name);
+    if (key) try { localStorage.removeItem(key); } catch (e) {}
+  });
 }
 function api(name){
   var args = Array.prototype.slice.call(arguments, 1);
@@ -437,31 +471,43 @@ function api(name){
   var key = name + '|' + JSON.stringify(args);
   var ttl = API_TTL[name] || 0;
   var ent = S._cache[key];
+  var routeByName74 = { maHome: 'home', maFriends: 'friends', maChallenges: 'challenges', maHabits: 'habits', maRating: 'rating' };
+  var canShowStale = ttl && ent && (routeByName74[name] || name === 'maTemplates');
   if (ent && ttl && Date.now() - ent.ts < ttl) return Promise.resolve(ent.data);
   if (!S._inflight58) S._inflight58 = {};
-  if (S._inflight58[key]) return S._inflight58[key];
+  if (ttl && S._inflight58[key]) return canShowStale ? Promise.resolve(ent.data) : S._inflight58[key];
+
+  var generation = S._apiGeneration;
   var p = apiNet(name, args).then(function(d){
-    if (d && d.ok !== false) {
-      if (ttl) {
-        S._cache[key] = { ts: Date.now(), data: d };
-        if (name === 'maHome') { try { localStorage.setItem('ogc_maHome', JSON.stringify(d)); } catch (e) {} }
-      } else {
-        S._cache = {};
-      }
+    if (!d || d.ok === false) return d;
+    if (!ttl) {
+      if (API_MUTATIONS.has(name)) apiInvalidate();
+    } else if (generation === S._apiGeneration) {
+      var result = { ts: Date.now(), data: d };
+      S._cache[key] = result;
+      var storageKey = !args.length && API_SNAPSHOTS.indexOf(name) >= 0 && apiSnapshotKey(name);
+      if (storageKey) try { localStorage.setItem(storageKey, JSON.stringify(result)); } catch (e) {}
     }
     return d;
   });
+  if (!ttl) return p;
   S._inflight58[key] = p;
-  p.then(function(){ delete S._inflight58[key]; }, function(){ delete S._inflight58[key]; });
-  if (ent && ttl) {
-    var stale57 = ent.data;
-    p.then(function(d){
-      if (!d || d.ok === false) return;
-      try { if (name === 'maHome' && S.route === 'home' && JSON.stringify(d) !== JSON.stringify(stale57)) renderHome(); } catch (e) {}
-    });
-    return Promise.resolve(stale57);
-  }
-  return p;
+  function clear(){ if (S._inflight58[key] === p) delete S._inflight58[key]; }
+  p.then(clear, clear);
+  if (!canShowStale) return p;
+
+  p.then(function(d){
+    if (!d || d.ok === false || generation !== S._apiGeneration) return;
+    var focused = document.activeElement;
+    if (focused && focused.matches && focused.matches('input, textarea, select, [contenteditable=true]')) return;
+    if (S.route === 'challenges') {
+      if (S.duelTab67 === 'solo' ? name !== 'maHabits' : name !== 'maChallenges') return;
+    } else if (name !== 'maHome' || (S.route !== 'profile' && S.route !== 'ach')) {
+      if (!routeByName74[name] || S.route !== routeByName74[name]) return;
+    }
+    if (JSON.stringify(d) !== JSON.stringify(ent.data)) render();
+  }).catch(function(){});
+  return Promise.resolve(ent.data);
 }
 function apiNet(name, args){
   return new Promise(function(res, rej){
@@ -590,6 +636,12 @@ function drawNav(){
 }
 function view(html){ S._booted = true; hideLoadBar(); document.getElementById('app').innerHTML = deEmoji(html); drawNav(); schedulePrefetch58(); }
 function hideLoadBar(){ var b = document.getElementById('loadBar'); if (b) b.className = ''; }
+// A slow response may finish after a later screen has already started.
+function screenRequest(){
+  var request = S._screenRequest = (S._screenRequest || 0) + 1;
+  var route = S.route, param = S.param;
+  return function(){ return request === S._screenRequest && route === S.route && param === S.param; };
+}
 function loading(){
   if (!S._booted) { document.getElementById('app').innerHTML = '<div class="center"><div class="logo-load">' + SVG.logoFlame + '</div>Загрузка…</div>'; return; }
   var bar = document.getElementById('loadBar');
@@ -643,17 +695,19 @@ function schedulePrefetch58(){
   if (S._prefetch58) return;
   S._prefetch58 = true;
   setTimeout(function(){
-    var seq58 = ['maFriends', 'maChallenges', 'maRating', 'maHabits'];
+    var seq58 = ['maFriends', 'maChallenges', 'maHabits'];
     (function next58(i){
-      if (i >= seq58.length) return;
+      if (i >= seq58.length || document.hidden) return;
       var nxt58 = function(){ setTimeout(function(){ next58(i + 1); }, 350); };
       try { api(seq58[i]).then(nxt58, nxt58); } catch (e) { nxt58(); }
     })(0);
   }, 700);
 }
 function renderHome(){
+  var isCurrent = screenRequest();
   loading();
   api('maHome').then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center"><div class="logo-load">' + SVG.logoFlame + '</div>' + esc(d.error || 'Ошибка') + '</div>'); return; }
     S.me = d.me;
     S.ci = d.ci;
@@ -700,8 +754,8 @@ function renderHome(){
     }
     h += '<div class="stat-grid" style="margin-bottom:14px">';
     h += '<div class="stat"><div class="v" style="font-size:34px;line-height:1.1">' + ciStreak + '</div><div class="l">серия чек-инов</div></div>';
-    h += '<div class="stat"><div class="v">' + ((d.ci && d.ci.total) || 0) + '</div><div class="l">всего чек-инов</div></div>';
-    h += '<div class="stat"><div class="v">' + ciBest + '</div><div class="l">лучшая серия</div></div>';
+    h += '<div class="stat"><div class="v" style="font-size:34px;line-height:1.1">' + ((d.ci && d.ci.total) || 0) + '</div><div class="l">всего чек-инов</div></div>';
+    h += '<div class="stat"><div class="v" style="font-size:34px;line-height:1.1">' + ciBest + '</div><div class="l">лучшая серия</div></div>';
     h += '</div>';
     var quests65 = d.quests || [];
     if (quests65.length) {
@@ -715,7 +769,7 @@ function renderHome(){
       h += '</div>';
     }
     view(h);
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function homeQueueCard(it, big){
   var btnCls = big ? 'btn' : 'btn small';
@@ -1447,10 +1501,12 @@ function loadGasImgs(){
 }
 
 function renderChallenges(){
+  var isCurrent = screenRequest();
+  if (S.duelTab67 === 'solo') { renderHabitsSoloInto67(); return; }
   loading();
   api('maChallenges').then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
-    if ((S.duelTab67 || 'friend') === 'solo') { renderHabitsSoloInto67(); return; }
     var groups = { offerMe: [], offerOut: [], active: [], done: [] };
     for (var i = 0; i < d.items.length; i++) {
       var c = d.items[i];
@@ -1480,12 +1536,12 @@ function renderChallenges(){
       for (k = 0; k < groups.done.length; k++) h += chItem(groups.done[k]);
     }
     view(h);
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function chItem(c, first){
-  var h = '<div class="list-item tap"' + (first ? ' data-tour="ch-first"' : '') + ' onclick="go(' + q('ch') + ',' + q(c.id) + ')"><img class="ava" src="' + (c.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow">';
+  var h = '<div class="list-item tap"' + (first ? ' data-tour="ch-first"' : '') + ' onclick="go(' + q('ch') + ',' + q(c.id) + ')"><img loading="lazy" decoding="async" class="ava" src="' + (c.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow">';
   h += '<div class="name">' + esc(c.title) + '</div><div class="sub">с ' + esc(c.otherName) + ' · ';
-  if (c.status === 'active') h += 'огонёк дуэли ' + (c.duo || 0) + ' дн. · твоя серия ' + c.cur;
+  if (c.status === 'active') h += 'огонёк вызова ' + (c.duo || 0) + ' дн. · твоя серия ' + c.cur;
   else if (c.status === 'offer') h += 'ждёт ответа';
   else h += 'завершён';
   h += '</div></div><div style="color:var(--hint)">›</div></div>';
@@ -1509,13 +1565,15 @@ function chPing(id){
   hap();
   api('maChPing', id).then(function(d){
     if (!d.ok) { toast(d.error); return; }
-    toast(d.already ? 'Пинг уже отправлен сегодня' : 'Пинг отправлен напарнику');
+    toast(d.already ? (d.queued ? 'Пинг уже стоит в вечерней сводке' : 'Пинг уже отправлен сегодня') : (d.queued ? 'Пинг встанет в вечернюю сводку' : 'Пинг отправлен напарнику'));
     renderCh(id);
   }).catch(fail);
 }
 function renderCh(id){
+  var isCurrent = screenRequest();
   loading();
   api('maChallenge', id).then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var c = d.ch;
     var h = '<h2>' + esc(c.title) + '</h2>';
@@ -1525,7 +1583,7 @@ function renderCh(id){
     h += '<div class="vs">VS</div>';
     h += '<div class="duel-side"><img src="' + (d.avaB || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="duel-name">' + (c.b === d.myId ? 'Ты' : esc(d.nameB)) + '</div><div class="duel-streak">' + d.stB.cur + ' ' + ic('flame') + '</div><div class="sub">' + ic('check') + ' ' + d.stB.ok + ' ' + ic('x') + ' ' + d.stB.fail + '</div></div>';
     h += '</div></div></div>';
-    h += '<div class="sub" style="text-align:center;margin-bottom:10px">Огонёк дуэли: <b>' + (d.duo || 0) + ' дн.</b> — дни, когда отчитались оба</div>';
+    h += '<div class="sub" style="text-align:center;margin-bottom:10px">Огонёк вызова: <b>' + (d.duo || 0) + ' дн.</b> — дни, когда отчитались оба</div>';
     if (d.partnerPending) {
       var pp = d.partnerPending;
       h += '<div class="gcard"><b>' + ic('camera') + ' Отчёт напарника ждёт проверки</b>';
@@ -1546,6 +1604,7 @@ function renderCh(id){
     }
     if (c.status === 'active' && d.dueToday && d.reportedToday && !d.otherReportedToday) {
       if (d.pingByMe) h += '<div class="card" style="text-align:center">Пинг напарнику отправлен сегодня</div>';
+      else if (d.pingQByMe) h += '<div class="card" style="text-align:center">Пинг встанет в вечернюю сводку</div>';
       else h += '<button class="btn ghost" style="margin-top:10px" data-tour="duel-ping" onclick="chPing(' + q(c.id) + ')">' + ic('send') + ' Пнуть напарника</button>';
     }
     if (c.status === 'active') h += '<button class="btn ghost" style="margin-top:10px" onclick="chAct(' + q(c.id) + ',' + q('finish') + ')">' + ic('flag') + ' Завершить досрочно</button>';
@@ -1583,7 +1642,7 @@ function renderCh(id){
     view(h);
     loadGasImgs();
     if (REP_OPEN === c.id) { REP_OPEN = null; setTimeout(function () { startReport(c.id); }, 350); }
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 
 function duelSegHtml67() {
@@ -1611,13 +1670,16 @@ function habitsSoloHtml67(items67) {
   return h;
 }
 function renderHabitsSoloInto67() {
+  var isCurrent = screenRequest();
+  loading();
   api('maHabits').then(function (d) {
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var h = '<h2><span class="ic">' + SVG.swords + '</span> Вызовы</h2>';
     h += duelSegHtml67();
     h += habitsSoloHtml67(d.items || []);
     view(h);
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function refreshHabitsCtx67() {
   if (S.route === 'challenges') renderChallenges(); else renderHabits();
@@ -1698,12 +1760,11 @@ function openTodayHub67() {
   ov.addEventListener('click', function (e) { if (e.target === ov) closeTodayHub67(); });
   document.body.appendChild(ov);
   api('maHome').then(function (d) {
+    if (!ov.isConnected) return;
     if (!d.ok) { fillTodayHub67(ov, {}, []); return; }
     S.me = d.me || S.me;
     S.ci = d.ci;
-    api('maHabits').then(function (hd) {
-      fillTodayHub67(ov, d, (hd && hd.ok) ? (hd.items || []) : []);
-    }).catch(function () { fillTodayHub67(ov, d, []); });
+    fillTodayHub67(ov, d, d.habits || []);
   }).catch(function () { fillTodayHub67(ov, {}, []); });
 }
 function hubCheckin67() {
@@ -1737,13 +1798,15 @@ function hubPairMark67(fid) {
 }
 /* ---------- привычки ---------- */
 function renderHabits(){
+  var isCurrent = screenRequest();
   loading();
   api('maHabits').then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var h = '<h2>' + ic('target') + ' Привычки</h2><div class="sub" style="margin-bottom:12px">Вызов самому себе: отметка каждый день, без фото</div>';
     h += habitsSoloHtml67(d.items || []);
     view(h);
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function addHabit(){
   var v = document.getElementById('habName').value;
@@ -1767,8 +1830,10 @@ function delHabit(idx){
 
 /* ---------- рейтинг ---------- */
 function renderRating(){
+  var isCurrent = screenRequest();
   loading();
   api('maRating').then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     S.lb = d;
     if (!S.lbTab) S.lbTab = 'now';
@@ -1784,7 +1849,7 @@ function renderRating(){
     h += '<div class="lbtabs" data-tour="lbtabs" id="lbTabs">' + lbTabsHtml() + '</div>';
     h += '<div id="lbList">' + lbListHtml(d) + '</div>';
     view(h);
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function lbTab(t){
   S.lbTab = t;
@@ -2028,7 +2093,7 @@ function pairCardHtml(it, first){
   var disp63 = it.alias || it.name;
   var st = pairStateOf(p);
   var h = '<div class="card pcard' + (st === 'closed' ? ' hot' : '') + (p.atRisk && st !== 'closed' ? ' risk' : '') + '"' + (first ? ' data-tour="pair-first"' : '') + '>';
-  h += '<div class="p-head tap" onclick="go(' + q('friend') + ',' + q(it.id) + ')"><img class="ava" style="width:38px;height:38px" src="' + (it.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><span class="name">' + esc(disp63) + '</span>' + pairPillHtml(st, p, it.name) + '</div>';
+  h += '<div class="p-head tap" onclick="go(' + q('friend') + ',' + q(it.id) + ')"><img loading="lazy" decoding="async" class="ava" style="width:38px;height:38px" src="' + (it.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><span class="name">' + esc(disp63) + '</span>' + pairPillHtml(st, p, it.name) + '</div>';
   h += pairFlamesHtml(p, disp63, (S.me && S.me.ava), it.ava);
   var nm = pairNextMilestone(p.duo || 0);
   if (nm && nm - (p.duo || 0) <= 10) h += '<div class="sub" style="text-align:center;margin-top:6px">До ' + nm + ' дней вместе осталось ' + (nm - (p.duo || 0)) + '</div>';
@@ -2045,8 +2110,10 @@ function pairCardHtml(it, first){
   return h;
 }
 function renderFriends(){
+  var isCurrent = screenRequest();
   loading();
   api('maFriends').then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var items = d.items || [];
     var rq = { incoming: d.incoming || [], outgoing: d.outgoing || [] };
@@ -2071,7 +2138,7 @@ function renderFriends(){
     if (rq.incoming && rq.incoming.length) {
       h += '<div class="section-title">Заявки в друзья</div>';
       rq.incoming.forEach(function(r2){
-        h += '<div class="list-item"><img class="ava" src="' + (r2.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(r2.name) + '</div><div class="sub">хочет добавиться в друзья</div></div><button class="btn small green" onclick="freqAct(' + q(r2.id) + ',' + q('accept') + ')">' + ic('check') + ' Принять</button><button class="btn small sec" onclick="freqAct(' + q(r2.id) + ',' + q('reject') + ')">' + ic('x') + '</button></div>';
+        h += '<div class="list-item"><img loading="lazy" decoding="async" class="ava" src="' + (r2.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(r2.name) + '</div><div class="sub">хочет добавиться в друзья</div></div><button class="btn small green" onclick="freqAct(' + q(r2.id) + ',' + q('accept') + ')">' + ic('check') + ' Принять</button><button class="btn small sec" onclick="freqAct(' + q(r2.id) + ',' + q('reject') + ')">' + ic('x') + '</button></div>';
       });
     }
     if (items.length) {
@@ -2090,7 +2157,7 @@ function renderFriends(){
       if (S.frFilter === 'all' || S.frFilter === st) { h += pairCardHtml(it, firstShown); firstShown = false; }
     });
     view(h);
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 
 function setFrFilter(f){ S.frFilter = f; hap(); renderFriends(); }
@@ -2121,8 +2188,10 @@ function openAddFriendSheet(){
 }
 
 function renderProfile(){
+  var isCurrent = screenRequest();
   loading();
   api('maHome').then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     S.me = d.me;
     S.profStats = { ci: d.ci ? d.ci.streak : 0, ciTotal: d.ci ? d.ci.total : 0, best: d.best };
@@ -2166,7 +2235,7 @@ function renderProfile(){
     h += '<div class="card tap" onclick="go(' + q('support') + ')"><div class="row"><span style="font-size:24px">' + ic('chat') + '</span><div class="grow"><div class="name">Написать админу</div><div class="sub">Вопрос или проблема — ответ придёт в бот</div></div><div style="color:var(--hint)">›</div></div></div>';
     if (d.me.isAdmin) h += '<div class="card tap" onclick="go(' + q('admin') + ')"><div class="row"><span style="font-size:24px">' + ic('gear') + '</span><div class="grow"><div class="name">Админка</div><div class="sub">Статистика, жалобы, переписка</div></div><div style="color:var(--hint)">›</div></div></div>';
     view(h);
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function toggleQuestsP(){
   var el = document.getElementById('questDetailP');
@@ -2174,8 +2243,10 @@ function toggleQuestsP(){
 }
 
 function renderAch(){
+  var isCurrent = screenRequest();
   loading();
   api('maHome').then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var ach = (d.me && d.me.ach) || [];
     var gotN = 0;
@@ -2186,7 +2257,7 @@ function renderAch(){
     ach.forEach(function(a){ h += '<div class="stat" style="' + (a.got ? '' : 'opacity:.45;filter:grayscale(1)') + '"><div style="font-size:26px">' + a.icon + '</div><div class="v" style="font-size:12px">' + esc(a.name) + '</div><div class="l">' + esc(a.desc) + '</div></div>'; });
     h += '</div>';
     view(h);
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function inviteFriend(){
   hap();
@@ -2194,8 +2265,10 @@ function inviteFriend(){
   tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent('Давай спорить на привычки в «Огоньке» 🔥'));
 }
 function renderFriend(fid){
+  var isCurrent = screenRequest();
   loading();
   api('maFriend', fid).then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var p = d.pair || {};
     var dispName63 = d.alias || d.name;
@@ -2251,7 +2324,7 @@ function renderFriend(fid){
     h += '<input class="input" id="whyInp" maxlength="200" placeholder="Что не так? (необязательно)">';
     h += '<button class="btn sec" onclick="sendComplaint(' + q(d.id) + ')">Отправить жалобу</button></div>';
     view(h);
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function challengeFriendFront(fid){
   S.rematch = { fid: fid, title: '', freq: 1, days: 30, dl: 21 };
@@ -2270,8 +2343,10 @@ function sendComplaint(fid){
 
 /* ---------- поддержка ---------- */
 function renderSupport(){
+  var isCurrent = screenRequest();
   loading();
   api('maSupport').then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var h = '<h2>💬 Связь с админом</h2>';
     h += '<div class="sub" style="margin-bottom:12px">Переписка сохраняется — ответ придёт и сюда, и в бот</div>';
@@ -2283,7 +2358,7 @@ function renderSupport(){
     h += '<div class="card"><input class="input" id="supInp" maxlength="500" placeholder="Ваше сообщение…"><button class="btn" onclick="supSend()">Отправить</button></div>';
     view(h);
     window.scrollTo(0, document.body.scrollHeight);
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function supSend(){
   var v = document.getElementById('supInp').value;
@@ -2298,8 +2373,10 @@ function supSend(){
 /* ---------- админка ---------- */
 function admTabSet(t){ S.admTab = t; hap(); renderAdmin(); }
 function renderAdmin(){
+  var isCurrent = screenRequest();
   loading();
   Promise.all([api('maAdminStats'), api('maAdminComplaints'), api('maAdminThreads')]).then(function(res){
+    if (!isCurrent()) return;
     var st = res[0], cm = res[1], th = res[2];
     if (!st.ok) { view('<div class="center">' + esc(st.error) + '</div>'); return; }
     if (!S.admTab) S.admTab = 'main';
@@ -2356,7 +2433,7 @@ function renderAdmin(){
     }
     view(h);
     admTabLoad();
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function admTabLoad(){
   if (S.admTab === 'main') {
@@ -2398,8 +2475,10 @@ function admResolve(idx, action, days){
   else doIt();
 }
 function renderAdmThread(target){
+  var isCurrent = screenRequest();
   loading();
   api('maAdminThread', target).then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     var h = '<h2>' + ic('chat') + ' ' + esc(d.name) + '</h2>';
     for (var i = 0; i < d.msgs.length; i++) {
@@ -2409,7 +2488,7 @@ function renderAdmThread(target){
     h += '<div class="card"><input class="input" id="replyInp" maxlength="500" placeholder="Ответ игроку…"><button class="btn" onclick="admReply(' + q(target) + ')">Ответить</button></div>';
     view(h);
     window.scrollTo(0, document.body.scrollHeight);
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function admReply(target){
   var v = document.getElementById('replyInp').value;
@@ -2485,11 +2564,42 @@ function upHide(){
 }
 function failUpload(msg){
   UP.token = (UP.token || 0) + 1;
+  UP.pending = null;
+  upPreviewHide();
   if (UP.ac) { try { UP.ac.abort(); } catch(e){} UP.ac = null; }
   upHide();
   toast(msg);
 }
 function upCancel(){ failUpload('Загрузка отменена'); }
+function upPreviewHide(){
+  var pv = document.getElementById('upPrev'); if (pv) pv.remove();
+  if (UP.prevUrl) { try { URL.revokeObjectURL(UP.prevUrl); } catch (e) {} UP.prevUrl = null; }
+}
+function upAskSend(b64, prevUrl, isVideo){
+  upHide();
+  UP.prevUrl = isVideo ? prevUrl : null;
+  var old = document.getElementById('upPrev'); if (old) old.remove();
+  var ov = document.createElement('div');
+  ov.id = 'upPrev';
+  ov.setAttribute('style', 'position:fixed;left:16px;right:16px;bottom:96px;z-index:9999;background:#1b1b22;border:1px solid rgba(255,166,60,.4);border-radius:18px;padding:16px;color:#fff;box-shadow:0 16px 40px rgba(0,0,0,.5)');
+  ov.innerHTML = '<div style="font-size:15px;font-weight:700;margin-bottom:10px">Проверь файл, а потом отправь</div>' +
+    (isVideo ? '<video src="' + esc(prevUrl || '') + '" controls playsinline muted style="width:100%;max-height:46vh;border-radius:12px;background:#000"></video>' : '<img src="' + (prevUrl || '') + '" style="width:100%;max-height:46vh;object-fit:contain;border-radius:12px;background:#000">') +
+    '<div class="kbd" style="margin-top:12px"><button class="btn small green" onclick="upPreviewSend()">Отправить</button><button class="btn small ghost" onclick="upPreviewCancel()">Отмена</button></div>';
+  document.body.appendChild(ov);
+}
+function upPreviewCancel(){
+  UP.token = (UP.token || 0) + 1;
+  UP.pending = null;
+  upPreviewHide();
+  toast('Отправка отменена');
+}
+function upPreviewSend(){
+  var p = UP.pending; if (!p) return;
+  UP.pending = null;
+  upPreviewHide();
+  upShow('Отправляем на сервер…', p.isVideo ? 50 : 32);
+  p.send(p.b64);
+}
 function onUpFile(file){
   if (!file || !UP.ch) return;
   var chId = UP.ch;
@@ -2498,7 +2608,7 @@ function onUpFile(file){
   var isVideo = file.type.indexOf('video') === 0;
   if (isVideo && file.size > 8 * 1024 * 1024) { toast('Видео больше 8 МБ — отправь через бот (ссылка под кнопкой)'); return; }
   upShow(isVideo ? 'Готовим видео…' : 'Готовим фото…', 4);
-  var done = function(b64){
+  var realDone = function(b64){
     if (token !== UP.token) return;
     var url = API_URL + '?up=1&ch=' + encodeURIComponent(chId) + '&kind=' + (isVideo ? 'video' : 'photo') + '&mime=' + encodeURIComponent(file.type || '') + '&init=' + encodeURIComponent(INIT);
     var pct = isVideo ? 50 : 32;
@@ -2520,6 +2630,11 @@ function onUpFile(file){
       fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: b64, signal: ac ? ac.signal : undefined })
         .then(fin).catch(fin);
     } catch(err) { fin(); }
+  };
+  var done = function(b64, prevUrl){
+    if (token !== UP.token) return;
+    UP.pending = { b64: b64, isVideo: isVideo, send: realDone };
+    upAskSend(b64, prevUrl || '', isVideo);
   };
   if (!isVideo) {
     upLabel('Читаем фото…', 5);
@@ -2543,7 +2658,8 @@ function onUpFile(file){
           ctx.fillRect(0, 0, cv.width, cv.height);
           ctx.drawImage(img, 0, 0, cv.width, cv.height);
           upLabel('Сжимаем фото…', 30);
-          done(cv.toDataURL('image/jpeg', 0.82).split(',')[1]);
+          var du74 = cv.toDataURL('image/jpeg', 0.82);
+          done(du74.split(',')[1], du74);
         } catch(err) { failUpload('Не удалось обработать фото Попробуй другое фото'); }
       };
       img.onerror = function(){ if (token === UP.token) failUpload('Не удалось прочитать фото Попробуй другое фото или видео до 8 МБ'); };
@@ -2553,7 +2669,7 @@ function onUpFile(file){
   } else {
     var rd = new FileReader();
     rd.onprogress = function(e){ if (e.lengthComputable && token === UP.token) upLabel('Читаем видео… ' + Math.round(100 * e.loaded / e.total) + '%', Math.round(50 * e.loaded / e.total)); };
-    rd.onload = function(){ done(String(rd.result).split(',')[1]); };
+    rd.onload = function(){ var vu74 = ''; try { vu74 = URL.createObjectURL(file); } catch (e) {} done(String(rd.result).split(',')[1], vu74); };
     rd.onerror = function(){ if (token === UP.token) failUpload('Не удалось прочитать видео'); };
     try { rd.readAsDataURL(file); } catch(err) { failUpload('Не удалось прочитать видео'); }
   }
@@ -2659,8 +2775,10 @@ function ncSubmit(){
   }).catch(fail);
 }
 function renderNewCh(){
+  var isCurrent = screenRequest();
   loading();
   Promise.all([api('maFriends'), api('maTemplates')]).then(function(res){
+    if (!isCurrent()) return;
     var fr = res[0], tp = res[1];
     if (!fr.ok) { view('<div class="center">' + esc(fr.error) + '</div>'); return; }
     NC = { friend: null, freq: 1, days: 30, dl: 21 };
@@ -2670,7 +2788,7 @@ function renderNewCh(){
     if (!items.length) h += '<div class="sub">Пока нет друзей. Добавь первого в разделе «Друзья».</div><button class="btn sec" style="margin-top:10px" onclick="go(' + q('friends') + ')">' + ic('users') + ' В раздел «Друзья»</button>';
     items.forEach(function(f){
       var sub = f.pair && f.pair.duo > 0 ? 'вы вместе ' + f.pair.duo + ' дн.' : 'личная серия ' + f.streak + ' дн.';
-      h += '<div class="list-item tap" data-fid="' + f.id + '" onclick="ncFriend(this,' + q(f.id) + ')"><img class="ava" src="' + (f.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(f.name) + '</div><div class="sub">' + ic('flame') + ' ' + sub + '</div></div></div>';
+      h += '<div class="list-item tap" data-fid="' + f.id + '" onclick="ncFriend(this,' + q(f.id) + ')"><img loading="lazy" decoding="async" class="ava" src="' + (f.ava || AVA_B) + '" onerror="this.onerror=null;this.src=AVA_B"><div class="grow"><div class="name">' + esc(f.name) + '</div><div class="sub">' + ic('flame') + ' ' + sub + '</div></div></div>';
     });
     h += '</div>';
     h += '<div class="gcard"><h3>2. На что спорим?</h3><div class="segbtns tplgrid">';
@@ -2691,7 +2809,7 @@ function renderNewCh(){
       ncTpl(S.rematch.freq, S.rematch.days, S.rematch.dl, S.rematch.title);
       S.rematch = null;
     }
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 function ncMore(){
   var el = document.getElementById('ncMore');
@@ -2700,12 +2818,14 @@ function ncMore(){
 
 /* ---------- помощь ---------- */
 function renderHelp(){
+  var isCurrent = screenRequest();
   loading();
   api('maHelp').then(function(d){
+    if (!isCurrent()) return;
     if (!d.ok) { view('<div class="center">' + esc(d.error) + '</div>'); return; }
     view('<h2>' + ic('question') + ' Как играть</h2><div class="card" style="white-space:pre-line;line-height:1.55">' + esc(d.text) + '</div>' +
       '<button class="btn" style="margin-top:12px" onclick="startTour()">' + ic('sparkles') + ' Показать гайд по игре заново</button>');
-  }).catch(fail);
+  }).catch(function(e){ if (isCurrent()) fail(e); });
 }
 
 /* ---------- админка: расширенные разделы ---------- */
@@ -2929,7 +3049,7 @@ function admDetailHtml(d){
     h += '<div class="sub">Соперник: <b onclick="admUserById(' + q(c.otherId) + ')" style="text-decoration:underline;cursor:pointer">' + esc(c.otherName) + '</b></div>';
     h += '<div class="sub">Игрок: ok ' + sm.ok + ' · серия ' + sm.cur + ' · лучшая ' + sm.best + ' · провалов ' + sm.fail + '</div>';
     h += '<div class="sub">Соперник: ok ' + so.ok + ' · серия ' + so.cur + ' · лучшая ' + so.best + ' · провалов ' + so.fail + '</div>';
-    h += '<div class="sub">' + ic('flame') + ' Огонёк дуэли: <b>' + (c.duo || 0) + ' дн.</b> — дни, когда отчитались оба</div>';
+    h += '<div class="sub">' + ic('flame') + ' Огонёк вызова: <b>' + (c.duo || 0) + ' дн.</b> — дни, когда отчитались оба</div>';
     h += '<div class="pbar"><i style="width:' + pct + '%"></i></div>';
     h += '<div class="sub">Выполнено ' + sm.ok + ' из прошедших по расписанию ' + c.dueElapsed + ' (всего по расписанию ' + c.dueTotal + ')</div>';
     if (c.lastRep) h += '<div class="sub">Последний отчёт игрока: ' + esc(c.lastRep.date || '—') + ' · ' + esc(c.lastRep.st) + (c.lastRep.link ? ' <button class="btn small sec" onclick="openLink(' + q(c.lastRep.link) + ')">Drive</button>' : '') + '</div>';
@@ -3044,12 +3164,12 @@ function render(){
 /* ---------- онбординг: интерактивный тур по живому интерфейсу ---------- */
 var TOUR = null;
 var TOUR_STEPS = [
-  { route:'home', sel:'[data-tour="hero"]', mode:'next', title:'Маскот и главный экран', text:'Это Огонёк — игра на слабо с друзьями. Ядро приложения — челлендж с другом: вы спорите на привычку и каждый день присылаете фото-доказательства. Пока оба в деле, огонёк дуэли растёт.' },
-  { route:'home', sel:'[data-tour="today"]', mode:'next', title:'Сейчас важно', text:'На главном только то, что нужно сегодня: твой отчёт по дуэли, отметка в паре, входящий вызов или чек-ин. Максимум три дела — сделал одно, оно исчезло. Всё остальное лежит в разделах внизу.' },
+  { route:'home', sel:'[data-tour="hero"]', mode:'next', title:'Маскот и главный экран', text:'Это Огонёк — игра на слабо с друзьями. Ядро приложения — челлендж с другом: вы спорите на привычку и каждый день присылаете фото-доказательства. Пока оба в деле, огонёк вызова растёт.' },
+  { route:'home', sel:'[data-tour="today"]', mode:'next', title:'Сейчас важно', text:'На главном только то, что нужно сегодня: твой отчёт по вызову, отметка в паре, входящий вызов или чек-ин. Максимум три дела — сделал одно, оно исчезло. Всё остальное лежит в разделах внизу.' },
   { route:'home', sel:'[data-tour="nav-checkin"]', mode:'next', title:'Все отметки на сегодня', text:'Огонь в центре нижней панели открывает «Сегодня»: чек-ин, привычки и парные отметки, ждущие твой ход — всё ежедневное в одном месте.' },
-  { route:'', sel:'[data-tour="nav-challenges"]', mode:'tap', title:'Вызовы', text:'Это сердце приложения: вызовы с друзьями (дуэли с фотоотчётами) и вызовы самому себе (привычки с ежедневной отметкой) — две вкладки одного раздела. Нажми на вкладку.' },
+  { route:'', sel:'[data-tour="nav-challenges"]', mode:'tap', title:'Вызовы', text:'Это сердце приложения: вызовы с друзьями (вызовы с фотоотчётами) и вызовы самому себе (привычки с ежедневной отметкой) — две вкладки одного раздела. Нажми на вкладку.' },
   { route:'challenges', sel:'[data-tour="create-ch"]', mode:'next', title:'Создать вызов', text:'Выбери друга (сверху те, с кем у тебя уже длинный общий огонёк), готовый шаблон или свой вариант и срок. Частота и дедлайн спрятаны под «ещё настройки». Друг получит вызов в боте и в приложении.' },
-  { route:'challenges', sel:'[data-tour="ch-first"]', mode:'next', title:'Отчёты и победы', text:'Внутри дуэли — фото и видео с обеих сторон. Отправляй свои до дедлайна и подтверждай отчёты напарника. Не приняли отчёт — пришли исправленное фото до дедлайна, серия жива.' },
+  { route:'challenges', sel:'[data-tour="ch-first"]', mode:'next', title:'Отчёты и победы', text:'Внутри вызова — фото и видео с обеих сторон. Отправляй свои до дедлайна и подтверждай отчёты напарника. Не приняли отчёт — пришли исправленное фото до дедлайна, серия жива.' },
   { route:'', sel:'[data-tour="nav-friends"]', mode:'tap', title:'Друзья и парные отметки', text:'Лёгкая форма без ставок: каждый день вы с другом отмечаетесь в паре. Отметились оба — день вместе засчитался и огонёк пары вырос. Нажми на вкладку.' },
   { route:'friends', sel:'[data-tour="addfriend"]', mode:'next', title:'Добавить друга', text:'Кнопка «Друг» открывает одно место для добавления: ввод ID друга, твой ID с копированием и приглашение по ссылке. ID нужен только в момент, когда отправляешь его другу, поэтому экран друзей им не занят.' },
   { route:'friends', sel:'[data-tour="pair-first"]', mode:'next', title:'Парная отметка', text:'У каждой пары своё состояние: «твой ход», когда друг уже отметил; «ждём друга», когда отметил ты; круглая дата напоминает о цели. Пропуск пары — мягкий: огонёк остывает, и его можно спасти на следующий день.' },
@@ -3183,7 +3303,7 @@ if (!INIT) {
     if (rawMe58) {
       var parsedMe58 = JSON.parse(rawMe58);
       var tgUid58 = (tg.initDataUnsafe && tg.initDataUnsafe.user) ? String(tg.initDataUnsafe.user.id) : '';
-      if (parsedMe58 && parsedMe58.id && (!tgUid58 || String(parsedMe58.id) === tgUid58)) cachedMe58 = parsedMe58;
+      if (parsedMe58 && parsedMe58.id && tgUid58 && String(parsedMe58.id) === tgUid58) cachedMe58 = parsedMe58;
     }
   } catch (e) {}
   if (cachedMe58) {
@@ -3191,7 +3311,7 @@ if (!INIT) {
     S.bot = 'nashogonek_bot';
     if (!applyStartParam()) render();
   }
-  api('maBoot').then(function(d){
+  api('maBoot', TZOFF74).then(function(d){
     if (!d.ok) { if (!cachedMe58) document.getElementById('app').innerHTML = deEmoji('<div class="center"><div class="logo-load">🔥</div>' + esc(d.error || 'Ошибка входа') + '</div>'); return; }
     S.me = d.me;
     S.bot = d.bot || 'nashogonek_bot';
@@ -3203,6 +3323,5 @@ if (!INIT) {
   });
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
