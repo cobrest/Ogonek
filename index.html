@@ -302,8 +302,7 @@ textarea.input{height:84px;resize:vertical}
 .p-who.on{color:#ffc369}
 .p-who.off{color:#8a8a9a}
 .p-plus{display:grid;place-items:center;height:52px;font-size:20px;font-weight:800;color:#6a6a7a}
-.p-fl.waitpulse::before,.p-fl.waitpulse::after{content:'';position:absolute;z-index:-1;inset:-5px;border:1px solid #6b92af;border-radius:50%;pointer-events:none}
-.p-fl.waitpulse::before{background:radial-gradient(circle,#7cc7ff1a,transparent 69%)}
+.p-fl.waitpulse::after{content:'';position:absolute;z-index:-1;inset:-5px;border:1px solid #6b92af;border-radius:50%;pointer-events:none}
 .p-fl.waitpulse::after{opacity:0;animation:pulseRing 1.8s ease-out infinite}
 @keyframes pulseRing{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.2);opacity:0}}
 .p-merged{position:relative;width:96px;height:106px;margin:10px auto 0}
@@ -328,9 +327,6 @@ textarea.input{height:84px;resize:vertical}
 
 .p-duo{text-align:center;margin-top:9px;font-size:13px;color:#9a9aa8}
 .p-duo b{color:#fff;font-size:16px}
-.p-smoke{position:absolute;top:26px;width:18px;height:18px;border-radius:50%;background:rgba(160,160,175,.5);filter:blur(7px);animation:smokeUp 3.4s ease-in infinite;pointer-events:none}
-.p-smoke.s2{width:14px;height:14px;animation-delay:1.2s}
-@keyframes smokeUp{0%{transform:translateY(6px) scale(.8);opacity:0}25%{opacity:.55}100%{transform:translateY(-24px) scale(1.5);opacity:0}}
 .p-ember{position:absolute;border-radius:50%;background:#ffc369;opacity:.85;animation:emberRise 3s ease-in infinite}
 @keyframes emberRise{0%{transform:translateY(0) scale(1);opacity:.9}100%{transform:translateY(-44px) scale(.3);opacity:0}}
 .litf{animation:flameFlick 2.4s ease-in-out infinite;transform-origin:50% 92%;filter:drop-shadow(0 0 10px rgba(255,122,42,.55))}
@@ -453,9 +449,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .share-overlay,.tour-card .tour-body{background:var(--bg);color:var(--text)}
 .tour-card .tour-body{border-color:#83583f;box-shadow:0 12px 34px rgba(0,0,0,.3)}
 /* Keep idle motion short and limit it to transforms and opacity. */
-.mascotA,.mascotA.mood-proud,.mascotA.mood-happy,.pmasc-wrap,.litf,
-.p-fl.waitpulse::after{animation-iteration-count:3}
-.ava.lvl-t4,.ava.lvl-t5,.p-smoke,.p-ember{animation:none}
+.mascotA,.mascotA.mood-proud,.mascotA.mood-happy,.pmasc-wrap{animation-iteration-count:3}
+.litf{animation-iteration-count:3}
+.ava.lvl-t4,.ava.lvl-t5,.p-ember{animation:none}
 .litf,.mascotA.mood-sleepy{filter:none}
 @media (prefers-reduced-motion: reduce) {
   .mascotA,.mascotA.mood-proud,.mascotA.mood-happy,.pmasc-wrap,.litf,
@@ -2565,7 +2561,6 @@ function pairFlamesHtml(p, name, myAva, frAva, heroMascot){
   }
   var risky = p.atRisk && st === 'none';
   h += '<div class="p-flames">';
-  if (risky) h += '<span class="p-smoke" style="left:36%"></span><span class="p-smoke s2" style="left:58%"></span>';
   h += '<div class="p-cell"><span class="p-fl">' + flameSvg59(p.my ? 'lit' : (risky ? 'dim' : 'grey'), 52) + pAvaBadge59('me', myAva, 'Я') + '</span><div class="p-who ' + (p.my ? 'on' : 'off') + '">Ты' + (p.my ? ' — горит' : ' — ещё нет') + '</div></div>';
   h += '<div class="p-plus">+</div>';
   h += '<div class="p-cell"><span class="p-fl' + (st === 'waiting' ? ' waitpulse' : '') + '">' + flameSvg59(p.fr ? 'lit' : (risky ? 'dim' : 'grey'), 52) + pAvaBadge59('fr', frAva, (name || '?').charAt(0)) + '</span><div class="p-who ' + (p.fr ? 'on' : 'off') + '">' + esc(name) + (p.fr ? ' — горит' : (st === 'waiting' ? ' — ждём' : ' — ещё нет')) + '</div></div>';
